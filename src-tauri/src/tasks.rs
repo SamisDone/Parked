@@ -94,6 +94,32 @@ pub struct TaskInput {
     pub next_action: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TaskScope {
+    Unfinished,
+    Active,
+    Parked,
+    Completed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SortOrder {
+    Updated,
+    Created,
+    Title,
+    Completed,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskQuery {
+    pub scope: TaskScope,
+    pub search: String,
+    pub sort: SortOrder,
+}
+
 // Resources changed in the same save as the task's text, so Cancel on the
 // edit form can discard both together.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -162,15 +188,6 @@ fn task_from_row(row: &Row<'_>) -> rusqlite::Result<Task> {
     })
 }
 
-fn list_where(connection: &Connection, clause: &str) -> Result<Vec<Task>, AppError> {
-    let sql = format!("SELECT {TASK_COLUMNS} FROM tasks {clause}");
-    let mut statement = connection.prepare(&sql)?;
-    let tasks = statement
-        .query_map([], task_from_row)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(tasks)
-}
-
 pub fn create(
     connection: &Connection,
     input: TaskInput,
@@ -202,19 +219,114 @@ pub fn get(connection: &Connection, id: &str) -> Result<Task, AppError> {
         .ok_or(AppError::NotFound(TASK_NOT_FOUND))
 }
 
-// rowid breaks ties between rows saved in the same millisecond, newest first.
-pub fn list_unfinished(connection: &Connection) -> Result<Vec<Task>, AppError> {
-    list_where(
-        connection,
-        "WHERE status != 'completed' ORDER BY updated_at DESC, rowid DESC",
-    )
+// Each search word adds its weight for every field it appears in, so a task
+// named after the search outranks one that only mentions it in a note.
+const TITLE_WEIGHT: u32 = 4;
+const NEXT_ACTION_WEIGHT: u32 = 2;
+const PROGRESS_NOTE_WEIGHT: u32 = 1;
+const RESOURCES_WEIGHT: u32 = 1;
+
+fn scope_clause(scope: TaskScope) -> &'static str {
+    match scope {
+        TaskScope::Unfinished => "status != 'completed'",
+        TaskScope::Active => "status = 'active'",
+        TaskScope::Parked => "status = 'parked'",
+        TaskScope::Completed => "status = 'completed'",
+    }
 }
 
-pub fn list_completed(connection: &Connection) -> Result<Vec<Task>, AppError> {
-    list_where(
-        connection,
-        "WHERE status = 'completed' ORDER BY completed_at DESC, rowid DESC",
-    )
+// rowid breaks ties between rows saved in the same millisecond, newest first.
+fn order_clause(sort: SortOrder) -> &'static str {
+    match sort {
+        SortOrder::Updated => "updated_at DESC, rowid DESC",
+        SortOrder::Created => "created_at DESC, rowid DESC",
+        SortOrder::Completed => "completed_at DESC, rowid DESC",
+        // Sorted again in Rust, because SQLite only folds case for ASCII.
+        SortOrder::Title => "rowid DESC",
+    }
+}
+
+// Lowercased copies of everything a search looks at. Matching happens here
+// rather than with SQL LIKE, which ignores case only for ASCII letters.
+struct SearchText {
+    title: String,
+    next_action: String,
+    progress_note: String,
+    resources: String,
+}
+
+impl SearchText {
+    fn new(task: &Task, resources: Option<&str>) -> Self {
+        SearchText {
+            title: task.title.to_lowercase(),
+            next_action: task.next_action.to_lowercase(),
+            progress_note: task.progress_note.to_lowercase(),
+            resources: resources.unwrap_or_default().to_lowercase(),
+        }
+    }
+
+    // Every word must appear somewhere; None means the task does not match.
+    fn score(&self, terms: &[String]) -> Option<u32> {
+        let fields = [
+            (&self.title, TITLE_WEIGHT),
+            (&self.next_action, NEXT_ACTION_WEIGHT),
+            (&self.progress_note, PROGRESS_NOTE_WEIGHT),
+            (&self.resources, RESOURCES_WEIGHT),
+        ];
+        terms.iter().try_fold(0, |total, term| {
+            let term_score: u32 = fields
+                .iter()
+                .filter(|(text, _)| text.contains(term.as_str()))
+                .map(|(_, weight)| weight)
+                .sum();
+            (term_score > 0).then_some(total + term_score)
+        })
+    }
+}
+
+pub fn list(connection: &Connection, query: &TaskQuery) -> Result<Vec<Task>, AppError> {
+    let sql = format!(
+        "SELECT {TASK_COLUMNS},
+             (SELECT group_concat(name || char(10) || coalesce(url, ''), char(10))
+              FROM resources WHERE resources.task_id = tasks.id)
+         FROM tasks
+         WHERE {}
+         ORDER BY {}",
+        scope_clause(query.scope),
+        order_clause(query.sort)
+    );
+    let mut statement = connection.prepare(&sql)?;
+    let mut rows = statement
+        .query_map([], |row| {
+            Ok((task_from_row(row)?, row.get::<_, Option<String>>(9)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    if query.sort == SortOrder::Title {
+        // A stable sort keeps the newest first among identical titles.
+        rows.sort_by_cached_key(|(task, _)| task.title.to_lowercase());
+    }
+
+    let terms: Vec<String> = query
+        .search
+        .split_whitespace()
+        .map(str::to_lowercase)
+        .collect();
+    if terms.is_empty() {
+        return Ok(rows.into_iter().map(|(task, _)| task).collect());
+    }
+
+    let mut matches: Vec<(u32, Task)> = rows
+        .into_iter()
+        .filter_map(|(task, resources)| {
+            SearchText::new(&task, resources.as_deref())
+                .score(&terms)
+                .map(|score| (score, task))
+        })
+        .collect();
+    // Stable, so equally relevant tasks keep the order the user chose.
+    matches.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+    Ok(matches.into_iter().map(|(_, task)| task).collect())
 }
 
 pub fn update(
@@ -283,6 +395,43 @@ mod tests {
     use TaskStatus::*;
 
     const OLD: &str = "2000-01-01T00:00:00.000Z";
+
+    fn query(scope: TaskScope, search: &str, sort: SortOrder) -> TaskQuery {
+        TaskQuery {
+            scope,
+            search: search.to_string(),
+            sort,
+        }
+    }
+
+    fn titles(connection: &Connection, query: TaskQuery) -> Vec<String> {
+        list(connection, &query)
+            .unwrap()
+            .into_iter()
+            .map(|task| task.title)
+            .collect()
+    }
+
+    fn search(connection: &Connection, text: &str) -> Vec<String> {
+        titles(
+            connection,
+            query(TaskScope::Unfinished, text, SortOrder::Updated),
+        )
+    }
+
+    fn list_unfinished(connection: &Connection) -> Result<Vec<Task>, AppError> {
+        list(
+            connection,
+            &query(TaskScope::Unfinished, "", SortOrder::Updated),
+        )
+    }
+
+    fn list_completed(connection: &Connection) -> Result<Vec<Task>, AppError> {
+        list(
+            connection,
+            &query(TaskScope::Completed, "", SortOrder::Completed),
+        )
+    }
 
     fn input(title: &str) -> TaskInput {
         TaskInput {
@@ -679,6 +828,166 @@ mod tests {
             .collect();
 
         assert_eq!(counts, [("Two".to_string(), 2), ("None".to_string(), 0)]);
+    }
+
+    #[test]
+    fn list_filters_active_and_parked_tasks() {
+        let connection = open_in_memory();
+        let active = create(&connection, input("Active"), Vec::new()).unwrap();
+        create(&connection, input("Parked"), Vec::new()).unwrap();
+        let done = create(&connection, input("Done"), Vec::new()).unwrap();
+        change_status(&connection, &active.id, Resume).unwrap();
+        change_status(&connection, &done.id, Complete).unwrap();
+
+        assert_eq!(
+            titles(
+                &connection,
+                query(TaskScope::Active, "", SortOrder::Updated)
+            ),
+            ["Active"]
+        );
+        assert_eq!(
+            titles(
+                &connection,
+                query(TaskScope::Parked, "", SortOrder::Updated)
+            ),
+            ["Parked"]
+        );
+    }
+
+    #[test]
+    fn list_sorts_by_creation_date_or_title() {
+        let connection = open_in_memory();
+        let old = create(&connection, input("banana"), Vec::new()).unwrap();
+        create(&connection, input("Apple"), Vec::new()).unwrap();
+        create(&connection, input("cherry"), Vec::new()).unwrap();
+        connection
+            .execute(
+                "UPDATE tasks SET created_at = ?2 WHERE id = ?1",
+                (&old.id, OLD),
+            )
+            .unwrap();
+        // The oldest task is the most recently updated, so the created order
+        // cannot pass by accident.
+        set_updated_at(&connection, &old.id, "2100-01-01T00:00:00.000Z");
+
+        assert_eq!(
+            titles(
+                &connection,
+                query(TaskScope::Unfinished, "", SortOrder::Created)
+            ),
+            ["cherry", "Apple", "banana"]
+        );
+        assert_eq!(
+            titles(
+                &connection,
+                query(TaskScope::Unfinished, "", SortOrder::Title)
+            ),
+            ["Apple", "banana", "cherry"]
+        );
+    }
+
+    #[test]
+    fn search_looks_in_every_field_and_resource() {
+        let connection = open_in_memory();
+        create(
+            &connection,
+            input_with_notes("Title match", "", ""),
+            Vec::new(),
+        )
+        .unwrap();
+        create(
+            &connection,
+            input_with_notes("A", "note match", ""),
+            Vec::new(),
+        )
+        .unwrap();
+        create(
+            &connection,
+            input_with_notes("B", "", "next match"),
+            Vec::new(),
+        )
+        .unwrap();
+        create(&connection, input("C"), vec![link("match.dev")]).unwrap();
+        create(
+            &connection,
+            input("D"),
+            vec![NewResource::Url {
+                url: "a.dev".to_string(),
+                name: "Match docs".to_string(),
+            }],
+        )
+        .unwrap();
+        create(&connection, input("Unrelated"), Vec::new()).unwrap();
+
+        let mut found = search(&connection, "match");
+        found.sort();
+        assert_eq!(found, ["A", "B", "C", "D", "Title match"]);
+    }
+
+    #[test]
+    fn search_requires_every_word_and_ignores_case() {
+        let connection = open_in_memory();
+        create(
+            &connection,
+            input_with_notes("Website redesign", "", "Fix NAV"),
+            Vec::new(),
+        )
+        .unwrap();
+        create(&connection, input("Website copy"), Vec::new()).unwrap();
+
+        assert_eq!(
+            search(&connection, "  WEBSITE   nav "),
+            ["Website redesign"]
+        );
+        assert_eq!(search(&connection, "website missing"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn search_folds_case_beyond_ascii() {
+        let connection = open_in_memory();
+        create(&connection, input("Résumé ÉTÉ"), Vec::new()).unwrap();
+        create(&connection, input("Ελληνικά"), Vec::new()).unwrap();
+
+        assert_eq!(search(&connection, "été"), ["Résumé ÉTÉ"]);
+        assert_eq!(search(&connection, "ΕΛΛΗΝΙΚΆ"), ["Ελληνικά"]);
+    }
+
+    #[test]
+    fn search_ranks_title_matches_first() {
+        let connection = open_in_memory();
+        create(
+            &connection,
+            input_with_notes("Notes", "thesis draft", ""),
+            Vec::new(),
+        )
+        .unwrap();
+        create(&connection, input("Thesis"), Vec::new()).unwrap();
+        create(
+            &connection,
+            input_with_notes("Plan", "", "thesis outline"),
+            Vec::new(),
+        )
+        .unwrap();
+
+        assert_eq!(search(&connection, "thesis"), ["Thesis", "Plan", "Notes"]);
+    }
+
+    #[test]
+    fn search_keeps_completed_tasks_in_their_own_scope() {
+        let connection = open_in_memory();
+        let done = create(&connection, input("Thesis done"), Vec::new()).unwrap();
+        create(&connection, input("Thesis open"), Vec::new()).unwrap();
+        change_status(&connection, &done.id, Complete).unwrap();
+
+        assert_eq!(search(&connection, "thesis"), ["Thesis open"]);
+        assert_eq!(
+            titles(
+                &connection,
+                query(TaskScope::Completed, "thesis", SortOrder::Completed)
+            ),
+            ["Thesis done"]
+        );
     }
 
     #[test]

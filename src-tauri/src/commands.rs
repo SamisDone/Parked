@@ -7,7 +7,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::db::Database;
 use crate::error::AppError;
 use crate::resources::{self, NewResource, OpenTarget, PathInfo, Resource};
-use crate::tasks::{self, ResourceChanges, StatusAction, Task, TaskInput};
+use crate::tasks::{self, ResourceChanges, StatusAction, Task, TaskInput, TaskQuery};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -79,13 +79,8 @@ where
 }
 
 #[tauri::command]
-pub async fn list_unfinished_tasks(app: AppHandle) -> Result<Vec<Task>, CommandError> {
-    with_connection(app, tasks::list_unfinished).await
-}
-
-#[tauri::command]
-pub async fn list_completed_tasks(app: AppHandle) -> Result<Vec<Task>, CommandError> {
-    with_connection(app, tasks::list_completed).await
+pub async fn list_tasks(app: AppHandle, query: TaskQuery) -> Result<Vec<Task>, CommandError> {
+    with_connection(app, move |connection| tasks::list(connection, &query)).await
 }
 
 #[tauri::command]

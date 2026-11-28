@@ -19,8 +19,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::list_unfinished_tasks,
-            commands::list_completed_tasks,
+            commands::list_tasks,
             commands::get_task,
             commands::create_task,
             commands::update_task,
