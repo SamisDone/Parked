@@ -114,6 +114,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           releaseId: ${{ needs.draft.outputs.release-id }}
+          # package.json has no "tauri" script for the default npm run tauri.
+          tauriScript: npx tauri
           args: --bundles ${{ matrix.bundles }}
 
   checksums:
