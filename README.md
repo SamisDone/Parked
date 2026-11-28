@@ -171,7 +171,7 @@ The first launch walks you through three short screens, then you are ready to pa
 
 **Uninstalling:** use **Settings → Apps → Installed apps** in Windows. Your tasks stay in `%APPDATA%\com.samisdone.parked` in case you reinstall, unless you tick the option to delete the application data while uninstalling. You can also delete that folder yourself.
 
-v0.1.0 is a pre-release. If something does not work the way it should, please [open an issue](https://github.com/SamisDone/Parked/issues).
+Early release: please [report issues on GitHub](https://github.com/SamisDone/Parked/issues).
 
 To build the installers yourself instead, follow [Development](#development); they are written to `src-tauri/target/release/bundle/`.
 
