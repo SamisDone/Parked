@@ -12,6 +12,7 @@ import {
 import type { StatusAction, Task } from '@/lib/api'
 import { changeStatusWithToast } from '@/lib/change-status'
 import { formatRelative } from '@/lib/format-time'
+import { resourceCountLabel } from '@/lib/resources'
 import { STATUS_LABELS } from '@/lib/tasks'
 
 type TaskCardProps = {
@@ -56,6 +57,7 @@ export function TaskCard({ task, onOpen, onChanged }: TaskCardProps) {
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {STATUS_LABELS[task.status]} · Last updated {formatRelative(task.updatedAt)}
+          {task.resourceCount > 0 && ` · ${resourceCountLabel(task.resourceCount)}`}
         </p>
         {task.nextAction.trim() !== '' && (
           <p className="mt-2 line-clamp-2 text-sm break-words">

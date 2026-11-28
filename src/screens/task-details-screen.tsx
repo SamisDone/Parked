@@ -3,9 +3,10 @@ import { ArrowLeft, CircleCheck, CirclePause, CirclePlay, Pencil, RotateCcw, Tra
 
 import { DeleteTaskDialog } from '@/components/delete-task-dialog'
 import { LoadError } from '@/components/load-error'
+import { TaskResources } from '@/components/task-resources'
 import { Button } from '@/components/ui/button'
 import { useLoad } from '@/hooks/use-load'
-import { getTask, type StatusAction } from '@/lib/api'
+import { getTask, listResources, type StatusAction } from '@/lib/api'
 import { changeStatusWithToast } from '@/lib/change-status'
 import { formatDateTime, formatRelative } from '@/lib/format-time'
 import { STATUS_LABELS } from '@/lib/tasks'
@@ -18,8 +19,8 @@ type TaskDetailsScreenProps = {
 
 export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) {
   const navigate = useNavigation((state) => state.navigate)
-  const load = useCallback(() => getTask(taskId), [taskId])
-  const { data: task, error, reload } = useLoad(load)
+  const load = useCallback(() => Promise.all([getTask(taskId), listResources(taskId)]), [taskId])
+  const { data, error, reload } = useLoad(load)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [pending, setPending] = useState(false)
 
@@ -29,9 +30,10 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
   if (error) {
     return <LoadError message={error} onRetry={reload} onBack={goBack} />
   }
-  if (!task) {
+  if (!data) {
     return null
   }
+  const [task, resources] = data
 
   async function changeStatus(action: StatusAction) {
     setPending(true)
@@ -75,6 +77,8 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
           Add a next action
         </Button>
       </Section>
+
+      <TaskResources taskId={taskId} resources={resources} onChanged={reload} />
 
       <div className="flex flex-wrap gap-2 border-t pt-6">
         {task.status === 'parked' && (

@@ -1,5 +1,10 @@
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { toast } from 'sonner'
+
+import { AddResourceButtons } from '@/components/add-resource-buttons'
+import { DropOverlay } from '@/components/drop-overlay'
+import { ResourceRow } from '@/components/resource-row'
 
 import {
   AlertDialog,
@@ -15,7 +20,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { errorMessage, type TaskInput } from '@/lib/api'
+import { useFileDrop } from '@/hooks/use-file-drop'
+import {
+  checkUrl,
+  describePaths,
+  errorMessage,
+  type Resource,
+  type ResourceChanges,
+  type TaskInput,
+} from '@/lib/api'
+import { locationOf, toNewResource, type DraftResource } from '@/lib/resources'
 import {
   characterCount,
   hasChanges,
@@ -31,15 +45,62 @@ type TaskFormProps = {
   heading: string
   submitLabel: string
   initial: TaskInput
-  onSubmit: (input: TaskInput) => Promise<void>
+  initialResources: Resource[]
+  onSubmit: (input: TaskInput, changes: ResourceChanges) => Promise<void>
   onCancel: () => void
 }
 
-export function TaskForm({ heading, submitLabel, initial, onSubmit, onCancel }: TaskFormProps) {
+export function TaskForm({
+  heading,
+  submitLabel,
+  initial,
+  initialResources,
+  onSubmit,
+  onCancel,
+}: TaskFormProps) {
+  const resourcesHeadingId = useId()
   const [values, setValues] = useState(initial)
   const [errors, setErrors] = useState<TaskInputErrors>({})
   const [saving, setSaving] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  const [kept, setKept] = useState(initialResources)
+  const [added, setAdded] = useState<DraftResource[]>([])
+  const dragging = useFileDrop(addPaths)
+
+  const resourcesChanged = added.length > 0 || kept.length !== initialResources.length
+
+  // Exact matches are enough here; when the task is saved the backend also
+  // skips paths that differ only in case or slashes.
+  function attachedLocations() {
+    return new Set([...kept, ...added].map(locationOf))
+  }
+
+  async function addPaths(paths: string[]) {
+    const known = attachedLocations()
+    const fresh = [...new Set(paths)].filter((path) => !known.has(path))
+    if (fresh.length === 0) {
+      toast.info(paths.length === 1 ? 'Already attached' : 'All of these are already attached')
+      return
+    }
+    try {
+      const described = await describePaths(fresh)
+      setAdded((current) => [
+        ...current,
+        ...described.map((info) => ({ kind: 'path' as const, ...info })),
+      ])
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  }
+
+  async function addLink(rawUrl: string, rawName: string) {
+    const url = await checkUrl(rawUrl)
+    if (attachedLocations().has(url)) {
+      throw new Error('This link is already attached to the task.')
+    }
+    const name = rawName.trim() || url
+    setAdded((current) => [...current, { kind: 'url', resourceType: 'url', url, name }])
+  }
 
   function change(field: keyof TaskInput) {
     return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -58,7 +119,12 @@ export function TaskForm({ heading, submitLabel, initial, onSubmit, onCancel }: 
 
     setSaving(true)
     try {
-      await onSubmit(normalizeTaskInput(values))
+      await onSubmit(normalizeTaskInput(values), {
+        add: added.map(toNewResource),
+        remove: initialResources
+          .filter((resource) => !kept.includes(resource))
+          .map((resource) => resource.id),
+      })
     } catch (error) {
       // The form stays mounted with everything the user typed, so nothing is lost.
       toast.error(errorMessage(error))
@@ -68,7 +134,7 @@ export function TaskForm({ heading, submitLabel, initial, onSubmit, onCancel }: 
   }
 
   function cancel() {
-    if (hasChanges(initial, values)) {
+    if (hasChanges(initial, values) || resourcesChanged) {
       setConfirmingDiscard(true)
     } else {
       onCancel()
@@ -82,6 +148,7 @@ export function TaskForm({ heading, submitLabel, initial, onSubmit, onCancel }: 
       className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6"
     >
       <h1 className="text-lg font-semibold">{heading}</h1>
+      <DropOverlay visible={dragging} />
 
       <Field label="Task title" value={values.title.trim()} max={TITLE_MAX_CHARS} error={errors.title}>
         {(props) => (
@@ -121,6 +188,49 @@ export function TaskForm({ heading, submitLabel, initial, onSubmit, onCancel }: 
         )}
       </Field>
 
+      <section className="flex flex-col gap-2" aria-labelledby={resourcesHeadingId}>
+        <h2 id={resourcesHeadingId} className="text-sm font-medium">
+          Resources
+        </h2>
+        {(kept.length > 0 || added.length > 0) && (
+          <ul className="divide-y rounded-lg border">
+            {kept.map((resource) => (
+              <ResourceRow
+                key={resource.id}
+                resourceType={resource.resourceType}
+                name={resource.name}
+                location={locationOf(resource)}
+                available={resource.available}
+              >
+                <RemoveButton
+                  name={resource.name}
+                  onClick={() => setKept((current) => current.filter((item) => item !== resource))}
+                />
+              </ResourceRow>
+            ))}
+            {added.map((draft) => (
+              <ResourceRow
+                key={locationOf(draft)}
+                resourceType={draft.resourceType}
+                name={draft.name}
+                location={locationOf(draft)}
+                available
+              >
+                <RemoveButton
+                  name={draft.name}
+                  onClick={() => setAdded((current) => current.filter((item) => item !== draft))}
+                />
+              </ResourceRow>
+            ))}
+          </ul>
+        )}
+        <AddResourceButtons onPaths={addPaths} onLink={addLink} disabled={saving} />
+        <p className="text-xs text-muted-foreground">
+          You can also drop files and folders onto this window. Parked remembers where they are
+          and never copies, moves or changes them.
+        </p>
+      </section>
+
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={cancel} disabled={saving}>
           Cancel
@@ -145,6 +255,20 @@ export function TaskForm({ heading, submitLabel, initial, onSubmit, onCancel }: 
         </AlertDialogContent>
       </AlertDialog>
     </form>
+  )
+}
+
+function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label={`Remove ${name}`}
+      onClick={onClick}
+    >
+      <X />
+    </Button>
   )
 }
 
