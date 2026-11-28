@@ -13,13 +13,17 @@ pub enum AppError {
     // A file or folder that is not at its saved path right now. The reference
     // is kept because the drive may simply be disconnected.
     Unavailable(String),
+    // The database could not be opened at startup; the message says why.
+    Unopened(String),
     Database(rusqlite::Error),
 }
 
 impl fmt::Display for AppError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            AppError::Validation(message) | AppError::Unavailable(message) => f.write_str(message),
+            AppError::Validation(message)
+            | AppError::Unavailable(message)
+            | AppError::Unopened(message) => f.write_str(message),
             AppError::NotFound(message) => f.write_str(message),
             AppError::InvalidTransition { from, action } => write!(
                 f,

@@ -46,6 +46,7 @@ impl From<AppError> for CommandError {
             AppError::NotFound(_) => "notFound",
             AppError::InvalidTransition { .. } => "invalidTransition",
             AppError::Unavailable(_) => "unavailable",
+            AppError::Unopened(_) => "unopened",
             AppError::Database(_) => return CommandError::internal(error),
         };
         CommandError {
@@ -75,7 +76,7 @@ where
 {
     blocking(move || {
         let database = app.state::<Database>();
-        let connection = database.connection();
+        let connection = database.connection()?;
         operation(&connection).map_err(CommandError::from)
     })
     .await

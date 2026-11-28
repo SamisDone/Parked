@@ -242,7 +242,9 @@ fn capture<R: Runtime>(window: &Window<R>, previous: Option<WindowState>) -> Opt
 
 fn save_window_state<R: Runtime>(window: &Window<R>) {
     let database = window.state::<Database>();
-    let connection = database.connection();
+    let Ok(connection) = database.connection() else {
+        return;
+    };
     let previous = settings::window_state(&connection).ok().flatten();
     if let Some(state) = capture(window, previous) {
         log_failure(

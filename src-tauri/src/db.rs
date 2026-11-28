@@ -4,18 +4,30 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use rusqlite::Connection;
 
-pub struct Database(Mutex<Connection>);
+use crate::error::AppError;
+
+pub struct Database(Result<Mutex<Connection>, String>);
 
 impl Database {
     pub fn new(connection: Connection) -> Self {
-        Database(Mutex::new(connection))
+        Database(Ok(Mutex::new(connection)))
+    }
+
+    // Keeps the app running when the database cannot be opened, so the
+    // window can say why. A Windows GUI app has no console to print to, and
+    // exiting would leave the user with nothing at all.
+    pub fn failed(message: String) -> Self {
+        Database(Err(message))
     }
 
     // A panic while the lock was held cannot leave SQLite half-written: an
     // unfinished rusqlite transaction rolls back when dropped. Recovering the
     // guard keeps the app usable instead of failing every later command.
-    pub fn connection(&self) -> MutexGuard<'_, Connection> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    pub fn connection(&self) -> Result<MutexGuard<'_, Connection>, AppError> {
+        match &self.0 {
+            Ok(connection) => Ok(connection.lock().unwrap_or_else(PoisonError::into_inner)),
+            Err(message) => Err(AppError::Unopened(message.clone())),
+        }
     }
 }
 
@@ -48,6 +60,19 @@ impl std::error::Error for DbError {}
 impl From<rusqlite::Error> for DbError {
     fn from(error: rusqlite::Error) -> Self {
         DbError::Sqlite(error)
+    }
+}
+
+pub fn failure_message(error: &DbError, path: &Path) -> String {
+    match error {
+        DbError::NewerSchema { .. } => "Your tasks were saved by a newer version of Parked. \
+            Install the latest version to open them. This version has not changed them."
+            .to_string(),
+        DbError::Sqlite(_) => format!(
+            "Parked could not open its data file at {}. Check that the file is not read-only \
+             or open in another program, then restart Parked.",
+            path.display()
+        ),
     }
 }
 
@@ -266,6 +291,25 @@ mod tests {
             .unwrap();
 
         assert_eq!(count(&connection, "resources"), 1);
+    }
+
+    #[test]
+    fn failed_database_gives_every_caller_the_reason() {
+        let database = Database::failed("reason".to_string());
+        assert!(matches!(
+            database.connection(),
+            Err(AppError::Unopened(message)) if message == "reason"
+        ));
+    }
+
+    #[test]
+    fn newer_schema_gets_a_message_that_says_nothing_changed() {
+        let error = DbError::NewerSchema {
+            found: 9,
+            supported: 1,
+        };
+        let message = failure_message(&error, Path::new(r"C:\data\parked.db"));
+        assert!(message.contains("newer version"));
     }
 
     #[test]

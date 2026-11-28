@@ -46,6 +46,17 @@ pub struct Preferences {
     pub shortcut: String,
 }
 
+impl Default for Preferences {
+    fn default() -> Self {
+        Preferences {
+            theme: Theme::Dark,
+            close_to_tray: true,
+            minimize_to_tray: false,
+            shortcut: DEFAULT_SHORTCUT.to_string(),
+        }
+    }
+}
+
 // Outer position and inner size in physical pixels, as Windows reports them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WindowState {
@@ -84,14 +95,15 @@ fn get_bool(connection: &Connection, key: &str, default: bool) -> Result<bool, A
 }
 
 pub fn load(connection: &Connection) -> Result<Preferences, AppError> {
+    let defaults = Preferences::default();
     Ok(Preferences {
         theme: get(connection, THEME)?
             .as_deref()
             .and_then(Theme::parse)
-            .unwrap_or(Theme::Dark),
-        close_to_tray: get_bool(connection, CLOSE_TO_TRAY, true)?,
-        minimize_to_tray: get_bool(connection, MINIMIZE_TO_TRAY, false)?,
-        shortcut: get(connection, SHORTCUT)?.unwrap_or_else(|| DEFAULT_SHORTCUT.to_string()),
+            .unwrap_or(defaults.theme),
+        close_to_tray: get_bool(connection, CLOSE_TO_TRAY, defaults.close_to_tray)?,
+        minimize_to_tray: get_bool(connection, MINIMIZE_TO_TRAY, defaults.minimize_to_tray)?,
+        shortcut: get(connection, SHORTCUT)?.unwrap_or(defaults.shortcut),
     })
 }
 
@@ -144,15 +156,9 @@ mod tests {
     #[test]
     fn load_uses_defaults_on_a_new_database() {
         let connection = open_in_memory();
-        assert_eq!(
-            load(&connection).unwrap(),
-            Preferences {
-                theme: Theme::Dark,
-                close_to_tray: true,
-                minimize_to_tray: false,
-                shortcut: DEFAULT_SHORTCUT.to_string(),
-            }
-        );
+        assert_eq!(load(&connection).unwrap(), Preferences::default());
+        assert_eq!(Preferences::default().theme, Theme::Dark);
+        assert!(Preferences::default().close_to_tray);
         assert_eq!(window_state(&connection).unwrap(), None);
     }
 

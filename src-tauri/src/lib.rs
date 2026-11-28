@@ -6,9 +6,53 @@ mod resources;
 mod settings;
 mod tasks;
 
+use std::path::PathBuf;
+
 use tauri::Manager;
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_global_shortcut::ShortcutState;
+
+// Settings come from the database, so a database that cannot be opened
+// falls back to the defaults and the reason is shown in the window.
+fn open_database(
+    data_dir: tauri::Result<PathBuf>,
+) -> (
+    db::Database,
+    settings::Preferences,
+    Option<settings::WindowState>,
+) {
+    let opened = data_dir
+        .map_err(|error| format!("Parked could not find its data folder: {error}"))
+        .and_then(|dir| {
+            std::fs::create_dir_all(&dir).map_err(|error| {
+                format!(
+                    "Parked could not create its data folder at {}: {error}",
+                    dir.display()
+                )
+            })?;
+            let path = dir.join("parked.db");
+            db::open(&path).map_err(|error| {
+                eprintln!("Parked could not open the database: {error}");
+                db::failure_message(&error, &path)
+            })
+        });
+
+    match opened {
+        Ok(connection) => {
+            let preferences = settings::load(&connection).unwrap_or_else(|error| {
+                eprintln!("Parked could not read its settings: {error}");
+                settings::Preferences::default()
+            });
+            let window_state = settings::window_state(&connection).ok().flatten();
+            (db::Database::new(connection), preferences, window_state)
+        }
+        Err(message) => (
+            db::Database::failed(message),
+            settings::Preferences::default(),
+            None,
+        ),
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -36,12 +80,8 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&data_dir)?;
-            let connection = db::open(&data_dir.join("parked.db"))?;
-            let preferences = settings::load(&connection)?;
-            let window_state = settings::window_state(&connection)?;
-            app.manage(db::Database::new(connection));
+            let (database, preferences, window_state) = open_database(app.path().app_data_dir());
+            app.manage(database);
             app.manage(desktop::DesktopState::new(&preferences));
 
             let handle = app.handle();
