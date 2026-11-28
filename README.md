@@ -2,11 +2,12 @@
 
 <p align="center">
   <strong>Park it. Pick it back up.</strong><br>
-  A small Windows app that remembers where you stopped, so unfinished work is waiting for you exactly as you left it.
+  A small desktop app for Windows and Linux that remembers where you stopped, so unfinished work is waiting for you exactly as you left it.
 </p>
 
 <p align="center">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1c1915?style=flat-square">
+  <img alt="Linux: AppImage and deb" src="https://img.shields.io/badge/Linux-AppImage%20%7C%20deb-1c1915?style=flat-square">
   <img alt="Local-first, works offline" src="https://img.shields.io/badge/local--first-works%20offline-1c1915?style=flat-square">
   <img alt="No account" src="https://img.shields.io/badge/account-not%20needed-1c1915?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-1c1915?style=flat-square"></a>
@@ -67,7 +68,7 @@ Every task is a small checkpoint with exactly three things to fill in, and only 
 | **Where did you stop?** | What is done, what you tried, what you found out |
 | **What's next?** | The first thing to do when you come back |
 
-Attach **files, folders and web links** with the buttons, by pasting a link, or by dragging items from File Explorer onto the window. If you try to leave a form with unsaved changes, Parked asks before throwing them away.
+Attach **files, folders and web links** with the buttons, by pasting a link, or by dragging items from File Explorer or your Linux file manager onto the window. If you try to leave a form with unsaved changes, Parked asks before throwing them away.
 
 <p align="center">
   <img alt="The Park a task form with a title, a progress note, a next action, and an Excel file and a folder attached as resources." src="docs/media/create.png" width="720">
@@ -75,7 +76,7 @@ Attach **files, folders and web links** with the buttons, by pasting a link, or 
 
 ### Resume with everything in place
 
-The task page puts your progress note, your next action and every attached resource on one screen. **Open** launches a file in its usual app, a folder in File Explorer and a link in your browser. **Show in File Explorer** takes you to a file's folder.
+The task page puts your progress note, your next action and every attached resource on one screen. **Open** launches a file in its usual app, a folder in your file manager and a link in your browser. **Show in File Explorer** (**Show in folder** on Linux) takes you to a file's folder.
 
 Files move. When one is no longer where it was, Parked does not quietly drop it. The resource is marked **Not found**, and **Locate** lets you point it to the new location.
 
@@ -127,8 +128,8 @@ Completed tasks keep everything they had. You can search them, open them and **R
 ### Always one shortcut away
 
 - **System tray.** Closing the window keeps Parked running in the tray. Left-click the icon to open it, or right-click for **Open Parked**, **Park a task**, **Show parked tasks** and **Exit Parked**.
-- **Global shortcut.** <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> brings Parked to the front from any app. You can record a different combination in Settings. If Windows or another app already uses it, Parked tells you and keeps the old one.
-- **Start with Windows.** Optional and off by default. When it is on, Parked starts quietly in the tray.
+- **Global shortcut.** <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> brings Parked to the front from any app. You can record a different combination in Settings. If the system or another app already uses it, Parked tells you and keeps the old one.
+- **Start when you sign in.** Optional and off by default. When it is on, Parked starts quietly in the tray.
 - **Picks up where you left it.** The window reopens at the size and position you left it, and starting Parked a second time brings the running copy forward instead of opening another.
 - **Light, dark or system theme.**
 
@@ -138,10 +139,10 @@ Completed tasks keep everything they had. You can search them, open them and **R
 
 ### A short first launch
 
-The first time Parked opens, it takes you through three short screens: what Parked is for, your global shortcut (which you can change right there), and whether Parked should start with Windows. The answer defaults to **No**. There is no account to create and no tutorial to sit through.
+The first time Parked opens, it takes you through three short screens: what Parked is for, your global shortcut (which you can change right there), and whether Parked should start when you sign in. The answer defaults to **No**. There is no account to create and no tutorial to sit through.
 
 <p align="center">
-  <img alt="First launch: the welcome screen, the shortcut screen where Ctrl+Alt+K is recorded as the new shortcut, the start-with-Windows question answered No, and the empty task list." src="docs/media/onboarding.gif" width="880">
+  <img alt="First launch: the welcome screen, the shortcut screen where Ctrl+Alt+K is recorded as the new shortcut, the start-at-sign-in question answered No, and the empty task list." src="docs/media/onboarding.gif" width="880">
 </p>
 
 ### What Parked deliberately does not do
@@ -150,26 +151,69 @@ Parked stays small on purpose. It does **not** track your activity, capture scre
 
 ## Install
 
-Parked runs on **Windows 10 and 11** (64-bit).
+Parked runs on **Windows 10 and 11** (64-bit) and on **64-bit Linux** with glibc 2.35 or newer, which covers Ubuntu 22.04, Debian 12, Fedora 36 and later releases of most distributions.
 
-1. Open the [latest release](https://github.com/SamisDone/Parked/releases/latest) and download one of the installers. Either one gives you the same app:
+Download from the [latest release](https://github.com/SamisDone/Parked/releases/latest). Every file in a release gives you the same app, and the release notes list a SHA-256 checksum for each one.
+
+### Windows
+
+1. Download one of the installers:
 
    | Installer | File | Choose it if |
    | --- | --- | --- |
-   | Setup program | `Parked_0.1.0_x64-setup.exe` | You just want to install Parked. It installs for your account only, without administrator rights. |
-   | Windows Installer package | `Parked_0.1.0_x64_en-US.msi` | You deploy software with MSI tooling, or prefer a per-machine install. |
+   | Setup program | `Parked_0.2.0_x64-setup.exe` | You just want to install Parked. It installs for your account only, without administrator rights. |
+   | Windows Installer package | `Parked_0.2.0_x64_en-US.msi` | You deploy software with MSI tooling, or prefer a per-machine install. |
 
 2. Run it. Windows will most likely show a blue **"Windows protected your PC"** screen. Click **More info**, then **Run anyway**.
 
-   This is not a malware warning. SmartScreen shows it for any app that is not code-signed with a paid certificate and has not yet been downloaded by many people, and Parked's installers are not signed yet. If you want to be sure your download is the real one, compare its SHA-256 checksum with the one in the release notes (in PowerShell: `Get-FileHash .\Parked_0.1.0_x64-setup.exe`). The full source code is in this repository.
+   This is not a malware warning. SmartScreen shows it for any app that is not code-signed with a paid certificate and has not yet been downloaded by many people, and Parked's installers are not signed yet. If you want to be sure your download is the real one, compare its checksum with the one in the release notes (in PowerShell: `Get-FileHash .\Parked_0.2.0_x64-setup.exe`). The full source code is in this repository.
 
 3. Parked needs Microsoft Edge WebView2, which Windows 11 and up-to-date Windows 10 already include. If it is missing, the installer downloads it, which needs an internet connection that one time. Parked itself never goes online.
-
-The first launch walks you through three short screens, then you are ready to park your first task.
 
 **Updating:** install the newer version over the old one. Your tasks and settings are kept, and the database is upgraded in place.
 
 **Uninstalling:** use **Settings → Apps → Installed apps** in Windows. Your tasks stay in `%APPDATA%\com.samisdone.parked` in case you reinstall, unless you tick the option to delete the application data while uninstalling. You can also delete that folder yourself.
+
+### Linux
+
+1. Download one of the packages:
+
+   | Package | File | Choose it if |
+   | --- | --- | --- |
+   | Debian package | `Parked_0.2.0_amd64.deb` | You use Ubuntu, Debian, Linux Mint, Pop!_OS or another Debian-based system. Parked is added to your app menu and updates through the same file. |
+   | AppImage | `Parked_0.2.0_amd64.AppImage` | You use any other distribution, or would rather not install anything. It runs from wherever you save it. |
+
+2. Install or run it from a terminal in your downloads folder. Check the download first if you like: `sha256sum Parked_0.2.0_amd64.deb`.
+
+   **Debian package.** Install it with apt so the libraries it needs (WebKitGTK and the tray library) come with it, then open Parked from your app menu:
+
+   ```sh
+   sudo apt install ./Parked_0.2.0_amd64.deb
+   ```
+
+   **AppImage.** Make it executable and start it:
+
+   ```sh
+   chmod +x Parked_0.2.0_amd64.AppImage
+   ./Parked_0.2.0_amd64.AppImage
+   ```
+
+   If it does not start, your system is missing FUSE 2, which AppImages use: install `libfuse2` (Ubuntu 22.04) or `libfuse2t64` (Ubuntu 24.04 and later). If you turn on **Start Parked when you sign in**, keep the AppImage where it is, because the startup entry points to that file.
+
+**What is different on Linux.** Parked tells you in Settings when one of these applies, instead of leaving an option that does nothing.
+
+- **Tray icon.** KDE Plasma, Cinnamon, Xfce, MATE and Budgie show it, and so does Ubuntu's GNOME. Other GNOME desktops need the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/). Without a tray, closing the window exits Parked. Clicking the icon opens its menu rather than the window, because Linux tray icons cannot tell the two clicks apart.
+- **Global shortcut.** It works on X11 sessions. Wayland does not let apps listen for shortcuts while another app is in front, so add a custom shortcut in your desktop's keyboard settings that runs `parked` (or the path to the AppImage). Parked only ever runs once, so that shortcut brings the open window forward.
+- **Hide when minimized.** Not available on Wayland, which does not tell apps when their window is minimized.
+- **Window position.** On Wayland the desktop decides where windows open, so Parked restores its size but not its position.
+
+**Updating:** install the newer `.deb` the same way, or replace the AppImage with the new one. Your tasks and settings are kept, and the database is upgraded in place.
+
+**Uninstalling:** `sudo apt remove parked`, or delete the AppImage. Your tasks stay in `~/.local/share/com.samisdone.parked` in case you reinstall; delete that folder to remove them too.
+
+### After installing
+
+The first launch walks you through three short screens, then you are ready to park your first task.
 
 Early release: please [report issues on GitHub](https://github.com/SamisDone/Parked/issues).
 
@@ -191,7 +235,7 @@ Shortcuts inside the window only act on what you can see. <kbd>Ctrl</kbd> <kbd>N
 
 **Everything stays on your computer.** Parked has no account, no server and no telemetry, and it works without an internet connection. It never fetches the web pages you attach. Links open in your own browser.
 
-- Tasks and settings live in one SQLite database, `parked.db`, in `%APPDATA%\com.samisdone.parked`. **Settings → Data → Open folder** takes you there.
+- Tasks and settings live in one SQLite database, `parked.db`, in `%APPDATA%\com.samisdone.parked` on Windows and `~/.local/share/com.samisdone.parked` on Linux. **Settings → Data → Open folder** takes you there.
 - Parked stores **references** to your files and folders, never copies. It never moves, renames, changes or deletes them.
 - Deleting a task removes the task and its references. The files and folders you attached are not touched. **Delete all tasks** in Settings works the same way and keeps your settings.
 - The database schema is versioned. Updates migrate it in place, and an older Parked refuses to open a database written by a newer one rather than risk damaging it.
@@ -212,7 +256,7 @@ flowchart LR
         Desktop["Tray · global shortcut<br/>startup · window state"]
     end
     DB[("SQLite<br/>parked.db")]
-    OS["Windows<br/>File Explorer · default apps · browser"]
+    OS["Windows or Linux desktop<br/>file manager · default apps · browser"]
 
     Screens -- "invoke()" --> Commands
     Commands --> Tasks --> DB
@@ -226,7 +270,7 @@ flowchart LR
 | Desktop runtime | Tauri 2, with the dialog, opener, global shortcut, autostart and single-instance plugins |
 | Interface | React 19, TypeScript (strict), Tailwind CSS 4, Radix primitives styled after WinUI 3, Zustand |
 | Core | Rust, SQLite through rusqlite (bundled) |
-| Look | Windows 11 Fluent design: Segoe UI Variable and Segoe Fluent Icons from Windows itself, with Segoe UI and Segoe MDL2 Assets on Windows 10. No fonts are bundled. |
+| Look | Windows 11 Fluent design. On Windows, Segoe UI Variable and Segoe Fluent Icons come from Windows itself, with Segoe UI and Segoe MDL2 Assets on Windows 10. On Linux, Parked uses your desktop's interface font and Lucide icons. No fonts are bundled. |
 
 <details>
 <summary><strong>Project layout</strong></summary>
@@ -244,6 +288,7 @@ src-tauri/
     resources.rs          Files, folders, links, availability and relinking
     settings.rs           Preferences, onboarding and window state
     desktop.rs            Tray, global shortcut, close and minimize behavior
+    platform.rs           What the desktop supports: tray, global shortcuts, minimize
     db.rs                 Connection, migrations and schema checks
   migrations/             Versioned SQL migrations
 docs/PRD.md               The product spec Parked is built from
@@ -253,12 +298,17 @@ docs/PRD.md               The product spec Parked is built from
 
 ## Development
 
-**Requirements:** Node.js 20.19 or later, Rust 1.90 or later, and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/) (Microsoft C++ Build Tools and WebView2).
+**Requirements:** Node.js 20.19 or later, Rust 1.90 or later, and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system. On Windows that is the Microsoft C++ Build Tools and WebView2. On Debian or Ubuntu it is:
+
+```sh
+sudo apt install build-essential curl wget file libwebkit2gtk-4.1-dev libxdo-dev \
+  libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+```
 
 ```sh
 npm install          # install the frontend dependencies
 npx tauri dev        # run Parked with hot reload
-npx tauri build      # build both installers into src-tauri/target/release/bundle/
+npx tauri build      # build the installers for your system into src-tauri/target/release/bundle/
 ```
 
 Run every check before sending a change:
@@ -269,6 +319,15 @@ npx tsc -b                                     # TypeScript, strict
 cd src-tauri
 cargo clippy --all-targets -- -D warnings      # Rust lints, warnings are errors
 cargo test                                     # database, validation, search and status tests
+```
+
+### Releasing
+
+Pushing a version tag builds every installer on GitHub Actions and attaches them, with their checksums, to a **draft** release. Nothing is published until you review the draft and publish it yourself.
+
+```sh
+git tag v0.2.0       # must match the version in src-tauri/tauri.conf.json
+git push origin v0.2.0
 ```
 
 The product spec in [docs/PRD.md](docs/PRD.md) is the source of truth for what Parked does and, just as importantly, what it leaves out.
