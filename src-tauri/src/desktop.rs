@@ -11,12 +11,13 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut};
 
 use crate::db::Database;
 use crate::error::AppError;
+use crate::platform;
 use crate::settings::{self, Preferences, Theme, WindowState};
 
 pub const MAIN_WINDOW: &str = "main";
 
-// Passed by the Windows startup entry so a launch at sign-in waits in the
-// tray instead of opening a window.
+// Passed by the startup entry so a launch at sign-in waits in the tray
+// instead of opening a window.
 pub const HIDDEN_ARG: &str = "--hidden";
 
 // Sent to the page when a tray item needs a screen opened.
@@ -25,7 +26,7 @@ pub const TRAY_EVENT: &str = "tray-action";
 pub struct DesktopState {
     close_to_tray: AtomicBool,
     minimize_to_tray: AtomicBool,
-    // The shortcut Windows accepted, or None when registration failed.
+    // The shortcut the system accepted, or None when registration failed.
     shortcut: Mutex<Option<String>>,
 }
 
@@ -70,10 +71,14 @@ pub fn parse_shortcut(text: &str) -> Result<Shortcut, AppError> {
         .mods
         .intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER)
     {
-        return Err(AppError::Validation(
-            "Include Ctrl, Alt or the Windows key so the shortcut does not fire while you type."
-                .to_string(),
-        ));
+        let keys = if cfg!(windows) {
+            "Ctrl, Alt or the Windows key"
+        } else {
+            "Ctrl, Alt or Super"
+        };
+        return Err(AppError::Validation(format!(
+            "Include {keys} so the shortcut does not fire while you type."
+        )));
     }
     Ok(shortcut)
 }
@@ -86,8 +91,13 @@ pub fn init_shortcut<R: Runtime>(app: &AppHandle<R>, text: &str) {
 }
 
 // Registers the new shortcut before releasing the old one, so a combination
-// Windows refuses leaves the previous shortcut working.
+// the system refuses leaves the previous shortcut working.
 pub fn change_shortcut<R: Runtime>(app: &AppHandle<R>, text: &str) -> Result<(), AppError> {
+    if !platform::shortcuts_supported() {
+        return Err(AppError::Validation(
+            platform::SHORTCUTS_UNSUPPORTED.to_string(),
+        ));
+    }
     let shortcut = parse_shortcut(text)?;
     let state = app.state::<DesktopState>();
     let mut current = state
@@ -102,8 +112,13 @@ pub fn change_shortcut<R: Runtime>(app: &AppHandle<R>, text: &str) -> Result<(),
     if previous != Some(shortcut) {
         global.register(shortcut).map_err(|error| {
             eprintln!("Parked could not register {text}: {error}");
+            let owner = if cfg!(windows) {
+                "Windows or another app"
+            } else {
+                "another app"
+            };
             AppError::Validation(format!(
-                "{text} is already used by Windows or another app. Choose another shortcut."
+                "{text} is already used by {owner}. Choose another shortcut."
             ))
         })?;
         if let Some(previous) = previous {
@@ -131,7 +146,7 @@ pub fn apply_theme<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
     let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
         return;
     };
-    // The title bar is drawn by Windows, so the page's theme does not reach it.
+    // The title bar is drawn by the system, so the page's theme does not reach it.
     let native = match theme {
         Theme::Light => Some(tauri::Theme::Light),
         Theme::Dark => Some(tauri::Theme::Dark),
@@ -196,16 +211,20 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
     match event {
         WindowEvent::CloseRequested { api, .. } => {
             save_window_state(window);
-            if state.close_to_tray.load(Ordering::Relaxed) {
+            // Without a tray there would be no way back to a hidden window,
+            // so closing exits instead.
+            if state.close_to_tray.load(Ordering::Relaxed) && platform::tray_available() {
                 api.prevent_close();
                 hide(window);
             }
         }
         WindowEvent::Resized(_) => {
-            // Windows has no separate minimize event; a resize to the
-            // minimized state is how it shows up.
+            // There is no separate minimize event; a resize to the
+            // minimized state is how it shows up. The tray check comes last
+            // because it asks D-Bus on Linux and resizes are frequent.
             if state.minimize_to_tray.load(Ordering::Relaxed)
                 && window.is_minimized().unwrap_or(false)
+                && platform::tray_available()
             {
                 hide(window);
             }
@@ -306,7 +325,24 @@ pub fn prepare_main_window<R: Runtime>(
     }
     if !start_hidden {
         show_main_window(app);
+    } else if !platform::tray_available() {
+        show_without_tray(app.clone());
     }
+}
+
+// A launch at sign-in can start before the panel that shows tray icons, so
+// Parked gives it a moment before deciding the window has to be shown, since
+// otherwise nothing on screen would lead back to it.
+fn show_without_tray<R: Runtime>(app: AppHandle<R>) {
+    std::thread::spawn(move || {
+        for _ in 0..20 {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            if platform::tray_available() {
+                return;
+            }
+        }
+        show_main_window(&app);
+    });
 }
 
 #[cfg(test)]

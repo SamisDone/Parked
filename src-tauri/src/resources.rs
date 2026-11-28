@@ -106,11 +106,23 @@ fn missing_message(name: &str) -> String {
 
 // Windows paths are case-insensitive and accept either slash, so these all
 // name the same file: C:\Work\a.pdf, c:/work/A.PDF, C:\Work\a.pdf\
+#[cfg(windows)]
 fn path_key(path: &str) -> String {
     let mut key = path.replace('/', "\\").to_lowercase();
     // A drive root such as "c:\" needs its slash.
     while key.len() > 3 && key.ends_with('\\') {
         key.pop();
+    }
+    format!("path:{key}")
+}
+
+// Elsewhere case matters and a backslash is an ordinary file name character,
+// so only a trailing slash is dropped: /home/me/work/ is /home/me/work.
+#[cfg(not(windows))]
+fn path_key(path: &str) -> String {
+    let mut key = path;
+    while key.len() > 1 && key.ends_with('/') {
+        key = &key[..key.len() - 1];
     }
     format!("path:{key}")
 }
@@ -587,10 +599,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)]
     fn path_key_ignores_case_slashes_and_trailing_separator() {
         assert_eq!(path_key("C:\\Work\\a.pdf"), path_key("c:/work/A.PDF"));
         assert_eq!(path_key("C:\\Work\\"), path_key("C:\\Work"));
         assert_eq!(path_key("C:\\"), "path:c:\\");
+    }
+
+    #[test]
+    #[cfg(not(windows))]
+    fn path_key_keeps_case_and_drops_trailing_slash() {
+        assert_eq!(path_key("/home/me/Work/"), path_key("/home/me/Work"));
+        assert_ne!(path_key("/home/me/Work"), path_key("/home/me/work"));
+        assert_ne!(path_key("/home/me/a\\b"), path_key("/home/me/a/b"));
+        assert_eq!(path_key("/"), "path:/");
     }
 
     #[test]
@@ -666,16 +688,14 @@ mod tests {
             vec![path(&file), link("https://a.dev", "")],
         )
         .unwrap();
-        let again = add(
-            &connection,
-            &task_id,
-            vec![
-                path(&file.to_uppercase()),
-                path(&file.replace('\\', "/")),
-                link("a.dev/", ""),
-            ],
-        )
-        .unwrap();
+        // Windows also matches other spellings of the same path; elsewhere
+        // those name different files that do not exist.
+        let mut repeats = vec![path(&file), link("a.dev/", "")];
+        if cfg!(windows) {
+            repeats.push(path(&file.to_uppercase()));
+            repeats.push(path(&file.replace('\\', "/")));
+        }
+        let again = add(&connection, &task_id, repeats).unwrap();
 
         assert!(again.is_empty());
         assert_eq!(list(&connection, &task_id).unwrap().len(), 2);
