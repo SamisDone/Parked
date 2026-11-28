@@ -1,12 +1,15 @@
 use rusqlite::Connection;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Window};
+use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::db::Database;
+use crate::desktop::{self, DesktopState};
 use crate::error::AppError;
 use crate::resources::{self, NewResource, OpenTarget, PathInfo, Resource};
+use crate::settings::{self, Theme};
 use crate::tasks::{self, ResourceChanges, StatusAction, Task, TaskInput, TaskQuery};
 
 #[derive(Debug, Serialize)]
@@ -270,4 +273,123 @@ pub async fn pick_folder(window: Window) -> Result<Option<String>, CommandError>
             .transpose()
     })
     .await
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsView {
+    theme: Theme,
+    close_to_tray: bool,
+    minimize_to_tray: bool,
+    shortcut: String,
+    // False when Windows refused the saved shortcut at startup, so the
+    // settings screen can say it is not working.
+    shortcut_active: bool,
+    launch_at_startup: bool,
+    data_dir: String,
+}
+
+fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, CommandError> {
+    app.path().app_data_dir().map_err(CommandError::internal)
+}
+
+#[tauri::command]
+pub async fn get_settings(app: AppHandle) -> Result<SettingsView, CommandError> {
+    let preferences = with_connection(app.clone(), settings::load).await?;
+    blocking(move || {
+        let active = app.state::<DesktopState>().active_shortcut();
+        // Windows keeps the startup entry, so it is read from there rather
+        // than from a saved copy that could disagree with it.
+        let launch_at_startup = app.autolaunch().is_enabled().map_err(|error| {
+            CommandError::system("Parked could not read the startup setting.", error)
+        })?;
+        Ok(SettingsView {
+            theme: preferences.theme,
+            close_to_tray: preferences.close_to_tray,
+            minimize_to_tray: preferences.minimize_to_tray,
+            shortcut_active: active.as_deref() == Some(preferences.shortcut.as_str()),
+            shortcut: preferences.shortcut,
+            launch_at_startup,
+            data_dir: data_dir(&app)?.to_string_lossy().into_owned(),
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn set_theme(app: AppHandle, theme: Theme) -> Result<(), CommandError> {
+    with_connection(app.clone(), move |connection| {
+        settings::set_theme(connection, theme)
+    })
+    .await?;
+    desktop::apply_theme(&app, theme);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_close_to_tray(app: AppHandle, enabled: bool) -> Result<(), CommandError> {
+    with_connection(app.clone(), move |connection| {
+        settings::set_close_to_tray(connection, enabled)
+    })
+    .await?;
+    app.state::<DesktopState>().set_close_to_tray(enabled);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_minimize_to_tray(app: AppHandle, enabled: bool) -> Result<(), CommandError> {
+    with_connection(app.clone(), move |connection| {
+        settings::set_minimize_to_tray(connection, enabled)
+    })
+    .await?;
+    app.state::<DesktopState>().set_minimize_to_tray(enabled);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_launch_at_startup(app: AppHandle, enabled: bool) -> Result<(), CommandError> {
+    blocking(move || {
+        let autolaunch = app.autolaunch();
+        let result = if enabled {
+            autolaunch.enable()
+        } else {
+            autolaunch.disable()
+        };
+        result.map_err(|error| {
+            CommandError::system(
+                "Windows did not accept the startup setting. Please try again.",
+                error,
+            )
+        })
+    })
+    .await
+}
+
+// Saved only after Windows accepts the new shortcut, so a refused one never
+// replaces the working shortcut.
+#[tauri::command]
+pub async fn set_shortcut(app: AppHandle, shortcut: String) -> Result<(), CommandError> {
+    let handle = app.clone();
+    let text = shortcut.clone();
+    blocking(move || desktop::change_shortcut(&handle, &text).map_err(CommandError::from)).await?;
+    with_connection(app, move |connection| {
+        settings::set_shortcut(connection, &shortcut)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn open_data_folder(app: AppHandle) -> Result<(), CommandError> {
+    blocking(move || {
+        let dir = data_dir(&app)?;
+        app.opener()
+            .open_path(dir.to_string_lossy(), None::<&str>)
+            .map_err(|error| CommandError::system("Windows could not open the data folder.", error))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn delete_all_tasks(app: AppHandle) -> Result<(), CommandError> {
+    with_connection(app, settings::delete_all_tasks).await
 }
