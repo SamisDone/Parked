@@ -1,12 +1,12 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { ArrowLeft, CircleCheck, Pencil, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { ArrowLeft, CircleCheck, CirclePause, CirclePlay, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 
 import { DeleteTaskDialog } from '@/components/delete-task-dialog'
 import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import { useLoad } from '@/hooks/use-load'
-import { changeTaskStatus, errorMessage, getTask } from '@/lib/api'
+import { getTask, type StatusAction } from '@/lib/api'
+import { changeStatusWithToast } from '@/lib/change-status'
 import { formatDateTime, formatRelative } from '@/lib/format-time'
 import { STATUS_LABELS } from '@/lib/tasks'
 import { useNavigation, type ListScreen } from '@/store/navigation'
@@ -21,7 +21,7 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
   const load = useCallback(() => getTask(taskId), [taskId])
   const { data: task, error, reload } = useLoad(load)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [completing, setCompleting] = useState(false)
+  const [pending, setPending] = useState(false)
 
   const goBack = () => navigate({ name: returnTo })
   const edit = () => navigate({ name: 'edit', taskId, returnTo })
@@ -33,16 +33,23 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
     return null
   }
 
-  async function complete() {
-    setCompleting(true)
-    try {
-      await changeTaskStatus(taskId, 'complete')
-      toast.success('Task completed')
-      navigate({ name: 'home' })
-    } catch (error) {
-      toast.error(errorMessage(error))
-      setCompleting(false)
+  async function changeStatus(action: StatusAction) {
+    setPending(true)
+    const saved = await changeStatusWithToast(taskId, action)
+    setPending(false)
+    if (!saved) {
+      return
     }
+    if (action === 'complete') {
+      navigate({ name: 'home' })
+      return
+    }
+    // A reopened task belongs to the main list now, so Back should lead there
+    // rather than to the completed archive it just left.
+    if (action === 'reopen') {
+      navigate({ name: 'details', taskId, returnTo: 'home' })
+    }
+    reload()
   }
 
   return (
@@ -70,10 +77,34 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
       </Section>
 
       <div className="flex flex-wrap gap-2 border-t pt-6">
-        {task.status !== 'completed' && (
-          <Button onClick={complete} disabled={completing}>
-            <CircleCheck />
-            Complete
+        {task.status === 'parked' && (
+          <>
+            <Button onClick={() => changeStatus('resume')} disabled={pending}>
+              <CirclePlay />
+              Resume task
+            </Button>
+            <Button variant="outline" onClick={() => changeStatus('complete')} disabled={pending}>
+              <CircleCheck />
+              Complete
+            </Button>
+          </>
+        )}
+        {task.status === 'active' && (
+          <>
+            <Button onClick={() => changeStatus('complete')} disabled={pending}>
+              <CircleCheck />
+              Complete
+            </Button>
+            <Button variant="outline" onClick={() => changeStatus('park')} disabled={pending}>
+              <CirclePause />
+              Park
+            </Button>
+          </>
+        )}
+        {task.status === 'completed' && (
+          <Button onClick={() => changeStatus('reopen')} disabled={pending}>
+            <RotateCcw />
+            Reopen
           </Button>
         )}
         <Button variant="outline" onClick={edit}>

@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { CircleCheck, Ellipsis, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { CircleCheck, CirclePause, CirclePlay, Ellipsis, Trash2 } from 'lucide-react'
 
 import { DeleteTaskDialog } from '@/components/delete-task-dialog'
 import { Button } from '@/components/ui/button'
@@ -10,7 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { changeTaskStatus, errorMessage, type Task } from '@/lib/api'
+import type { StatusAction, Task } from '@/lib/api'
+import { changeStatusWithToast } from '@/lib/change-status'
 import { formatRelative } from '@/lib/format-time'
 import { STATUS_LABELS } from '@/lib/tasks'
 
@@ -22,14 +22,21 @@ type TaskCardProps = {
 
 export function TaskCard({ task, onOpen, onChanged }: TaskCardProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [pending, setPending] = useState(false)
 
-  async function complete() {
-    try {
-      await changeTaskStatus(task.id, 'complete')
-      toast.success('Task completed')
+  async function changeStatus(action: StatusAction) {
+    setPending(true)
+    const saved = await changeStatusWithToast(task.id, action)
+    setPending(false)
+    if (!saved) {
+      return
+    }
+    // Resuming is the start of working on the task, so its context opens
+    // straight away instead of leaving the user on the list.
+    if (action === 'resume') {
+      onOpen()
+    } else {
       onChanged()
-    } catch (error) {
-      toast.error(errorMessage(error))
     }
   }
 
@@ -57,28 +64,48 @@ export function TaskCard({ task, onOpen, onChanged }: TaskCardProps) {
         )}
       </div>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <div className="relative z-10 -mt-1 -mr-1 flex shrink-0 items-center gap-1">
+        {task.status === 'parked' && (
           <Button
-            variant="ghost"
-            size="icon-sm"
-            className="relative z-10 -mt-1 -mr-1"
-            aria-label={`Actions for ${task.title}`}
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            onClick={() => changeStatus('resume')}
+            aria-label={`Resume ${task.title}`}
           >
-            <Ellipsis />
+            Resume
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={complete}>
-            <CircleCheck />
-            Complete
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
-            <Trash2 />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${task.title}`}>
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {task.status === 'parked' && (
+              <DropdownMenuItem disabled={pending} onSelect={() => changeStatus('resume')}>
+                <CirclePlay />
+                Resume
+              </DropdownMenuItem>
+            )}
+            {task.status === 'active' && (
+              <DropdownMenuItem disabled={pending} onSelect={() => changeStatus('park')}>
+                <CirclePause />
+                Park
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem disabled={pending} onSelect={() => changeStatus('complete')}>
+              <CircleCheck />
+              Complete
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
+              <Trash2 />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       <DeleteTaskDialog
         task={task}
