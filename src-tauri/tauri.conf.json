@@ -30,6 +30,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "Save where you stopped working so you can pick it back up later.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
