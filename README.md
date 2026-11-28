@@ -9,6 +9,7 @@
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1c1915?style=flat-square">
   <img alt="Local-first, works offline" src="https://img.shields.io/badge/local--first-works%20offline-1c1915?style=flat-square">
   <img alt="No account" src="https://img.shields.io/badge/account-not%20needed-1c1915?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-1c1915?style=flat-square"></a>
   <img alt="Built with Tauri 2 and Rust" src="https://img.shields.io/badge/Tauri%202-Rust%20%2B%20React-005fb8?style=flat-square&labelColor=1c1915">
 </p>
 
@@ -28,7 +29,8 @@
   <a href="#keyboard-shortcuts">Shortcuts</a> ·
   <a href="#your-data">Your data</a> ·
   <a href="#under-the-hood">Under the hood</a> ·
-  <a href="#development">Development</a>
+  <a href="#development">Development</a> ·
+  <a href="#license">License</a>
 </p>
 
 ---
@@ -148,14 +150,27 @@ Parked stays small on purpose. It does **not** track your activity, capture scre
 
 ## Install
 
-Parked runs on **Windows 10 and 11** and needs Microsoft Edge WebView2, which Windows 11 already includes. Building it produces two installers, and you can use either:
+Parked runs on **Windows 10 and 11** (64-bit).
 
-| Installer | File |
-| --- | --- |
-| Setup program (NSIS) | `Parked_0.1.0_x64-setup.exe` |
-| Windows Installer package | `Parked_0.1.0_x64_en-US.msi` |
+1. Open the [latest release](https://github.com/SamisDone/Parked/releases/latest) and download one of the installers. Either one gives you the same app:
 
-No release has been published yet, so build the installers from source with the steps under [Development](#development). They are written to `src-tauri/target/release/bundle/`.
+   | Installer | File | Choose it if |
+   | --- | --- | --- |
+   | Setup program | `Parked_0.1.0_x64-setup.exe` | You just want to install Parked. It installs for your account only, without administrator rights. |
+   | Windows Installer package | `Parked_0.1.0_x64_en-US.msi` | You deploy software with MSI tooling, or prefer a per-machine install. |
+
+2. Run it. The installers are not code-signed yet, so Windows SmartScreen may say *"Windows protected your PC"*. Choose **More info**, then **Run anyway**.
+3. Parked needs Microsoft Edge WebView2, which Windows 11 and up-to-date Windows 10 already include. If it is missing, the installer downloads it, which needs an internet connection that one time. Parked itself never goes online.
+
+The first launch walks you through three short screens, then you are ready to park your first task.
+
+**Updating:** install the newer version over the old one. Your tasks and settings are kept, and the database is upgraded in place.
+
+**Uninstalling:** use **Settings → Apps → Installed apps** in Windows. Your tasks stay in `%APPDATA%\com.samisdone.parked` in case you reinstall, unless you tick the option to delete the application data while uninstalling. You can also delete that folder yourself.
+
+v0.1.0 is a pre-release. If something does not work the way it should, please [open an issue](https://github.com/SamisDone/Parked/issues).
+
+To build the installers yourself instead, follow [Development](#development); they are written to `src-tauri/target/release/bundle/`.
 
 ## Keyboard shortcuts
 
@@ -254,6 +269,10 @@ cargo test                                     # database, validation, search an
 ```
 
 The product spec in [docs/PRD.md](docs/PRD.md) is the source of truth for what Parked does and, just as importantly, what it leaves out.
+
+## License
+
+Parked is released under the [MIT License](LICENSE).
 
 ---
 
