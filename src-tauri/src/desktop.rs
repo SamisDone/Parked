@@ -298,7 +298,9 @@ pub fn prepare_main_window<R: Runtime>(
                 window.set_position(PhysicalPosition::new(state.x, state.y)),
             );
         }
-        if state.maximized {
+        // Maximizing also shows a window on Windows, which would undo
+        // starting in the tray; it then opens at its normal size instead.
+        if state.maximized && !start_hidden {
             log_failure("maximize the window", window.maximize());
         }
     }
