@@ -30,6 +30,7 @@ import {
   type Settings,
   type Theme,
 } from '@/lib/api'
+import { isWindows } from '@/lib/platform'
 import { useTheme } from '@/store/theme'
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -71,6 +72,8 @@ function SettingsForm({ initial }: { initial: Settings }) {
     }
   }
 
+  const canHideOnMinimize = settings.trayAvailable && settings.minimizeReported
+
   function changeTheme(theme: Theme) {
     applyTheme(theme)
     void update('theme', theme, setTheme)
@@ -82,21 +85,40 @@ function SettingsForm({ initial }: { initial: Settings }) {
 
       <Group title="General">
         <ToggleRow
-          label="Start Parked when Windows starts"
-          description="Parked opens in the system tray, ready for the shortcut."
+          label={isWindows ? 'Start Parked when Windows starts' : 'Start Parked when you sign in'}
+          description={
+            settings.trayAvailable
+              ? 'Parked opens in the system tray, ready for the shortcut.'
+              : 'Parked opens its window, since your desktop is not showing tray icons.'
+          }
           checked={settings.launchAtStartup}
           onChange={(value) => update('launchAtStartup', value, setLaunchAtStartup)}
         />
+        {/* Without a tray a hidden window could not be brought back, so the
+            backend ignores these options and they show as off. */}
         <ToggleRow
           label="Keep running in the tray when the window is closed"
-          description="Turn this off to exit Parked when you close its window."
-          checked={settings.closeToTray}
+          description={
+            settings.trayAvailable
+              ? 'Turn this off to exit Parked when you close its window.'
+              : 'Your desktop is not showing tray icons, so closing the window exits Parked. ' +
+                'On GNOME, the AppIndicator extension adds them.'
+          }
+          checked={settings.trayAvailable && settings.closeToTray}
+          disabled={!settings.trayAvailable}
           onChange={(value) => update('closeToTray', value, setCloseToTray)}
         />
         <ToggleRow
           label="Hide in the tray when minimized"
-          description="The window leaves the taskbar until you open it again."
-          checked={settings.minimizeToTray}
+          description={
+            !settings.trayAvailable
+              ? 'Not available while your desktop is not showing tray icons.'
+              : !settings.minimizeReported
+                ? 'Not available on Wayland, which does not tell apps when their window is minimized.'
+                : 'The window leaves the taskbar until you open it again.'
+          }
+          checked={canHideOnMinimize && settings.minimizeToTray}
+          disabled={!canHideOnMinimize}
           onChange={(value) => update('minimizeToTray', value, setMinimizeToTray)}
         />
       </Group>
@@ -104,9 +126,9 @@ function SettingsForm({ initial }: { initial: Settings }) {
       <Group title="Keyboard shortcut">
         <ShortcutRow
           shortcut={settings.shortcut}
-          active={settings.shortcutActive}
+          status={settings.shortcutStatus}
           onChanged={(shortcut) =>
-            setSettings((current) => ({ ...current, shortcut, shortcutActive: true }))
+            setSettings((current) => ({ ...current, shortcut, shortcutStatus: 'active' }))
           }
         />
       </Group>
@@ -141,10 +163,11 @@ type ToggleRowProps = {
   label: string
   description: string
   checked: boolean
+  disabled?: boolean
   onChange: (checked: boolean) => void
 }
 
-function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
+function ToggleRow({ label, description, checked, disabled, onChange }: ToggleRowProps) {
   const id = useId()
   return (
     <div className="flex min-h-17 items-center justify-between gap-4 rounded-[4px] border border-card-stroke bg-card px-4 py-3">
@@ -159,6 +182,7 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
       <Switch
         id={id}
         checked={checked}
+        disabled={disabled}
         onCheckedChange={onChange}
         aria-describedby={`${id}-description`}
       />

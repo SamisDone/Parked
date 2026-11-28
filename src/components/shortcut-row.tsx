@@ -2,7 +2,8 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
 
 import { Button, buttonVariants } from '@/components/ui/button'
-import { errorMessage, setShortcut } from '@/lib/api'
+import { errorMessage, setShortcut, type ShortcutStatus } from '@/lib/api'
+import { isWindows, superKeyName } from '@/lib/platform'
 
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'OS', 'AltGraph'])
 
@@ -25,16 +26,33 @@ function shortcutFromEvent(event: KeyboardEvent): string | null {
 }
 
 function displayShortcut(shortcut: string): string {
-  return shortcut.replace('Super', 'Win').split('+').join(' + ')
+  return shortcut.replace('Super', superKeyName).split('+').join(' + ')
+}
+
+function statusText(shortcut: string, status: ShortcutStatus): string {
+  switch (status) {
+    case 'active':
+      return `Press ${displayShortcut(shortcut)} in any app to bring Parked to the front.`
+    case 'inUse':
+      return `${displayShortcut(shortcut)} is not working because ${
+        isWindows ? 'Windows or another app' : 'another app'
+      } uses it. Choose another shortcut.`
+    case 'unsupported':
+      return (
+        'Wayland does not let apps listen for shortcuts while another app is in front. ' +
+        "To open Parked with a key, add a custom shortcut in your system's keyboard " +
+        'settings that runs Parked.'
+      )
+  }
 }
 
 type ShortcutRowProps = {
   shortcut: string
-  active: boolean
+  status: ShortcutStatus
   onChanged: (shortcut: string) => void
 }
 
-export function ShortcutRow({ shortcut, active, onChanged }: ShortcutRowProps) {
+export function ShortcutRow({ shortcut, status, onChanged }: ShortcutRowProps) {
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -81,13 +99,9 @@ export function ShortcutRow({ shortcut, active, onChanged }: ShortcutRowProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p>Open Parked from anywhere</p>
-          <p className="text-caption text-muted-foreground">
-            {active
-              ? `Press ${displayShortcut(shortcut)} in any app to bring Parked to the front.`
-              : `${displayShortcut(shortcut)} is not working because Windows or another app uses it. Choose another shortcut.`}
-          </p>
+          <p className="text-caption text-muted-foreground">{statusText(shortcut, status)}</p>
         </div>
-        {recording ? (
+        {status === 'unsupported' ? null : recording ? (
           // Not a button: Space and Enter would click it and end recording
           // instead of becoming part of the shortcut.
           <div
@@ -122,7 +136,7 @@ export function ShortcutRow({ shortcut, active, onChanged }: ShortcutRowProps) {
       </div>
       {recording && !error && (
         <p id={hintId} className="text-caption text-muted-foreground">
-          Press the new combination, including Ctrl, Alt or Win. Press Esc to cancel.
+          Press the new combination, including Ctrl, Alt or {superKeyName}. Press Esc to cancel.
         </p>
       )}
       {error && (

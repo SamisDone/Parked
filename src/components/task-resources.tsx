@@ -26,6 +26,7 @@ import {
   updateLink,
   type Resource,
 } from '@/lib/api'
+import { isWindows } from '@/lib/platform'
 import { locationOf } from '@/lib/resources'
 
 type TaskResourcesProps = {
@@ -200,7 +201,7 @@ function ResourceActions({ resource, onEditLink, onChanged }: ResourceActionsPro
           {isPath && !missing && (
             <DropdownMenuItem onSelect={reveal}>
               <Icon name="openFolder" />
-              Show in File Explorer
+              {isWindows ? 'Show in File Explorer' : 'Show in folder'}
             </DropdownMenuItem>
           )}
           {isPath && (

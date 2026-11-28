@@ -13,6 +13,7 @@ import {
   setLaunchAtStartup,
   type Settings,
 } from '@/lib/api'
+import { isWindows } from '@/lib/platform'
 import { useNavigation } from '@/store/navigation'
 
 type Step = 'welcome' | 'shortcut' | 'startup'
@@ -34,14 +35,14 @@ function OnboardingSteps({ initial }: { initial: Settings }) {
   const [step, setStep] = useState<Step>('welcome')
   const [currentShortcut, setCurrentShortcut] = useState({
     value: initial.shortcut,
-    active: initial.shortcutActive,
+    status: initial.shortcutStatus,
   })
   const [finishing, setFinishing] = useState(false)
 
   async function finish(launchAtStartup: boolean) {
     setFinishing(true)
-    // Only a change is sent, so answering No never asks Windows to remove a
-    // startup entry that does not exist.
+    // Only a change is sent, so answering No never asks the system to remove
+    // a startup entry that does not exist.
     if (launchAtStartup !== initial.launchAtStartup) {
       try {
         await setLaunchAtStartup(launchAtStartup)
@@ -79,18 +80,24 @@ function OnboardingSteps({ initial }: { initial: Settings }) {
       return (
         <Panel
           title="Keep Parked one shortcut away"
-          text="Parked waits in the system tray while you work. Use the shortcut whenever you need to park something or pick it back up."
+          text={
+            initial.trayAvailable
+              ? 'Parked waits in the system tray while you work. Use the shortcut whenever you need to park something or pick it back up.'
+              : 'Use the shortcut whenever you need to park something or pick it back up.'
+          }
         >
           <div className="w-full text-left">
             <ShortcutRow
               shortcut={currentShortcut.value}
-              active={currentShortcut.active}
-              onChanged={(value) => setCurrentShortcut({ value, active: true })}
+              status={currentShortcut.status}
+              onChanged={(value) => setCurrentShortcut({ value, status: 'active' })}
             />
           </div>
-          <p className="text-caption text-muted-foreground">
-            To use a different combination, click the shortcut and press the new keys.
-          </p>
+          {currentShortcut.status !== 'unsupported' && (
+            <p className="text-caption text-muted-foreground">
+              To use a different combination, click the shortcut and press the new keys.
+            </p>
+          )}
           <Button className="mt-2" onClick={() => setStep('startup')}>
             Continue
           </Button>
@@ -99,8 +106,16 @@ function OnboardingSteps({ initial }: { initial: Settings }) {
     case 'startup':
       return (
         <Panel
-          title="Would you like Parked to start when Windows starts?"
-          text="It starts in the system tray, so the shortcut works as soon as you sign in. You can change this later in Settings."
+          title={
+            isWindows
+              ? 'Would you like Parked to start when Windows starts?'
+              : 'Would you like Parked to start when you sign in?'
+          }
+          text={
+            initial.trayAvailable
+              ? 'It starts in the system tray, so the shortcut works as soon as you sign in. You can change this later in Settings.'
+              : 'Parked opens as soon as you sign in. You can change this later in Settings.'
+          }
         >
           <div className="flex gap-2">
             <Button variant="outline" disabled={finishing} onClick={() => finish(true)}>
