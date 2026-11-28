@@ -21,6 +21,13 @@ export type TaskInput = {
   nextAction: string
 }
 
+export type TaskScope = 'unfinished' | 'active' | 'parked' | 'completed'
+export type SortOrder = 'updated' | 'created' | 'title' | 'completed'
+
+// With a search, results come back most relevant first; the sort order
+// decides between equally relevant tasks.
+export type TaskQuery = { scope: TaskScope; search: string; sort: SortOrder }
+
 export type ResourceType = 'file' | 'folder' | 'url'
 
 export type Resource = {
@@ -60,12 +67,8 @@ export function errorMessage(error: unknown): string {
   return 'Something went wrong. Please try again.'
 }
 
-export function listUnfinishedTasks() {
-  return invoke<Task[]>('list_unfinished_tasks')
-}
-
-export function listCompletedTasks() {
-  return invoke<Task[]>('list_completed_tasks')
+export function listTasks(query: TaskQuery) {
+  return invoke<Task[]>('list_tasks', { query })
 }
 
 export function getTask(id: string) {

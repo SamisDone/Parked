@@ -1,12 +1,23 @@
+import { useCallback } from 'react'
+
 import { LoadError } from '@/components/load-error'
+import { SearchField } from '@/components/search-field'
 import { useLoad } from '@/hooks/use-load'
-import { listCompletedTasks } from '@/lib/api'
+import { listTasks } from '@/lib/api'
 import { formatDay } from '@/lib/format-time'
+import { useListView } from '@/store/list-view'
 import { useNavigation } from '@/store/navigation'
 
 export function CompletedScreen() {
   const navigate = useNavigation((state) => state.navigate)
-  const { data: tasks, error, reload } = useLoad(listCompletedTasks)
+  const search = useListView((state) => state.completedSearch)
+  const setSearch = useListView((state) => state.setCompletedSearch)
+  const load = useCallback(
+    () => listTasks({ scope: 'completed', search, sort: 'completed' }),
+    [search],
+  )
+  const { data: tasks, error, reload } = useLoad(load)
+  const searching = search.trim() !== ''
 
   if (error) {
     return <LoadError message={error} onRetry={reload} />
@@ -18,8 +29,15 @@ export function CompletedScreen() {
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6">
       <h1 className="text-lg font-semibold">Completed</h1>
+      {(tasks.length > 0 || searching) && (
+        <SearchField label="Search completed tasks" value={search} onChange={setSearch} />
+      )}
       {tasks.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Tasks you complete will appear here.</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {searching
+            ? `No completed tasks match “${search.trim()}”.`
+            : 'Tasks you complete will appear here.'}
+        </p>
       ) : (
         <ul className="divide-y rounded-xl border">
           {tasks.map((task) => (
