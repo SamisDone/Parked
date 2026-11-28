@@ -159,7 +159,10 @@ Parked runs on **Windows 10 and 11** (64-bit).
    | Setup program | `Parked_0.1.0_x64-setup.exe` | You just want to install Parked. It installs for your account only, without administrator rights. |
    | Windows Installer package | `Parked_0.1.0_x64_en-US.msi` | You deploy software with MSI tooling, or prefer a per-machine install. |
 
-2. Run it. The installers are not code-signed yet, so Windows SmartScreen may say *"Windows protected your PC"*. Choose **More info**, then **Run anyway**.
+2. Run it. Windows will most likely show a blue **"Windows protected your PC"** screen. Click **More info**, then **Run anyway**.
+
+   This is not a malware warning. SmartScreen shows it for any app that is not code-signed with a paid certificate and has not yet been downloaded by many people, and Parked's installers are not signed yet. If you want to be sure your download is the real one, compare its SHA-256 checksum with the one in the release notes (in PowerShell: `Get-FileHash .\Parked_0.1.0_x64-setup.exe`). The full source code is in this repository.
+
 3. Parked needs Microsoft Edge WebView2, which Windows 11 and up-to-date Windows 10 already include. If it is missing, the installer downloads it, which needs an internet connection that one time. Parked itself never goes online.
 
 The first launch walks you through three short screens, then you are ready to park your first task.
