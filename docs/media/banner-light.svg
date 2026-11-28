@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="t">
+  <title id="t">Parked. Park it. Pick it back up.</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a8ae0"/>
+      <stop offset="1" stop-color="#0a58b0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd352"/>
+      <stop offset="1" stop-color="#f5a700"/>
+    </linearGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3eefb"/>
+    </linearGradient>
+    <!-- The ribbon only shows below the tile's top edge, so it slides in from it. -->
+    <clipPath id="below-top"><rect x="0" y="72" width="1024" height="952"/></clipPath>
+  </defs>
+  <style>
+    .bg { fill: #f3f3f3; stroke: rgb(0 0 0 / 0.0803); }
+    .name { fill: #1b1b1b; }
+    .line { fill: #5d5d5d; }
+    .park { fill: #005fb8; }
+    text { font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Ubuntu, Cantarell, sans-serif; font-weight: 600; }
+
+    /* One 10 s loop: the bookmark drops in with "Park it.", then
+       "Pick it back up." follows and both hold before the loop restarts. */
+    .ribbon { animation: drop 10s cubic-bezier(0.2, 0, 0, 1) infinite both; }
+    .first { animation: first 10s ease-out infinite both; }
+    .second { animation: second 10s ease-out infinite both; }
+    @keyframes drop {
+      0% { transform: translateY(-290px); }
+      9%, 90% { transform: translateY(0); }
+      97%, 100% { transform: translateY(-290px); }
+    }
+    /* fill-opacity, because tspans take neither opacity nor transforms everywhere. */
+    @keyframes first {
+      0%, 5% { fill-opacity: 0; }
+      12%, 90% { fill-opacity: 1; }
+      96%, 100% { fill-opacity: 0; }
+    }
+    @keyframes second {
+      0%, 16% { fill-opacity: 0; }
+      24%, 90% { fill-opacity: 1; }
+      96%, 100% { fill-opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ribbon, .first, .second { animation: none; }
+    }
+  </style>
+
+  <rect class="bg" x="0.5" y="0.5" width="1279" height="359" rx="16"/>
+
+  <!-- Parked's app icon (src-tauri/icons/app-icon.svg), scaled to 208 px. -->
+  <g transform="translate(335 76) scale(0.203)">
+    <rect x="72" y="72" width="880" height="880" rx="196" fill="url(#tile)"/>
+    <rect x="80" y="80" width="864" height="864" rx="188" fill="none" stroke="url(#edge)" stroke-width="16"/>
+    <g clip-path="url(#below-top)">
+      <path class="ribbon" d="M708 72 H848 V352 L778 300 L708 352 Z" fill="url(#ribbon)"/>
+    </g>
+    <path fill="url(#letter)" fill-rule="evenodd"
+          d="M286 262 H528 A178 178 0 0 1 528 618 H412 V770 H286 Z
+             M412 380 H522 A60 60 0 0 1 522 500 H412 Z"/>
+  </g>
+
+  <text class="name" x="614" y="166" font-size="76">Parked</text>
+  <text x="616" y="232" font-size="38">
+    <tspan class="first park">Park it.</tspan>
+    <tspan class="second line" dx="6">Pick it back up.</tspan>
+  </text>
+</svg>

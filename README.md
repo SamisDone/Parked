@@ -1,8 +1,19 @@
-<h1 align="center">Parked</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/banner-light.svg">
+    <img alt="Parked. Park it. Pick it back up." src="docs/media/banner-light.svg" width="880">
+  </picture>
+</p>
 
 <p align="center">
-  <strong>Park it. Pick it back up.</strong><br>
   A small desktop app for Windows and Linux that remembers where you stopped, so unfinished work is waiting for you exactly as you left it.
+</p>
+
+<p align="center">
+  <a href="https://parked2811.pages.dev"><strong>Download Parked</strong></a> ·
+  <a href="https://parked2811.pages.dev/#install">Install guide</a> ·
+  <a href="https://github.com/SamisDone/Parked/releases/latest">Latest release</a>
 </p>
 
 <p align="center">
@@ -20,10 +31,6 @@
     <source media="(prefers-color-scheme: light)" srcset="docs/media/home-light.png">
     <img alt="Parked's task list in the Windows 11 style: a navigation pane with a Park a task button, and a list of task cards, each showing the title, the next action, its status and when it was last updated, with a Resume button." src="docs/media/home-dark.png" width="880">
   </picture>
-</p>
-
-<p align="center">
-  <a href="https://parked.pages.dev"><strong>Download from parked.pages.dev</strong></a>
 </p>
 
 <p align="center">
@@ -157,7 +164,7 @@ Parked stays small on purpose. It does **not** track your activity, capture scre
 
 Parked runs on **Windows 10 and 11** (64-bit) and on **64-bit Linux** with glibc 2.35 or newer, which covers Ubuntu 22.04, Debian 12, Fedora 36 and later releases of most distributions.
 
-Download from the [Parked website](https://parked.pages.dev), which picks the right file for your system, or from the [latest release](https://github.com/SamisDone/Parked/releases/latest). Every file in a release gives you the same app, and the release notes list a SHA-256 checksum for each one.
+The quickest way is the **[Parked website](https://parked2811.pages.dev)**. It offers the right file for your system and lists every file's size and SHA-256 checksum, and its [install guide](https://parked2811.pages.dev/#install) covers the same steps as below. The files are also on the [latest release](https://github.com/SamisDone/Parked/releases/latest) page, whose notes list the same checksums. Every file in a release gives you the same app.
 
 ### Windows
 
@@ -295,6 +302,7 @@ src-tauri/
     platform.rs           What the desktop supports: tray, global shortcuts, minimize
     db.rs                 Connection, migrations and schema checks
   migrations/             Versioned SQL migrations
+site/                     The download website, parked2811.pages.dev
 docs/PRD.md               The product spec Parked is built from
 ```
 
@@ -325,6 +333,8 @@ cargo clippy --all-targets -- -D warnings      # Rust lints, warnings are errors
 cargo test                                     # database, validation, search and status tests
 ```
 
+The product spec in [docs/PRD.md](docs/PRD.md) is the source of truth for what Parked does and, just as importantly, what it leaves out.
+
 ### Releasing
 
 Pushing a version tag builds every installer on GitHub Actions and attaches them, with their checksums, to a **draft** release. Nothing is published until you review the draft and publish it yourself.
@@ -334,7 +344,17 @@ git tag v0.2.0       # must match the version in src-tauri/tauri.conf.json
 git push origin v0.2.0
 ```
 
-The product spec in [docs/PRD.md](docs/PRD.md) is the source of truth for what Parked does and, just as importantly, what it leaves out.
+### Website
+
+[site/](site/) is the download website: one page of plain HTML, CSS and JavaScript, with no build step. It reads the latest GitHub release for the download links, file sizes and checksums, so publishing a release updates the site without touching it. If GitHub can't be reached, every button falls back to the release page.
+
+Cloudflare Pages deploys it from `main` whenever something in `site/` changes. To preview it locally:
+
+```sh
+python -m http.server --directory site
+```
+
+Images are cached for 30 days (see `site/_headers`), so give a changed image a new file name.
 
 ## License
 
