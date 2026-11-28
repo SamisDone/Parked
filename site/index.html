@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parked: park it, pick it back up</title>
+  <meta name="description" content="A small desktop app for Windows and Linux that remembers where you stopped: a note on where you are, the next thing to do, and the files and links you need.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#202020" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-256.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <main id="main">
+    <header class="wrap hero">
+      <img class="hero-icon" src="icon.svg" alt="" width="64" height="64">
+      <h1 id="title">Parked</h1>
+      <p class="tagline">Park it. Pick it back up.</p>
+      <p class="lead">A small desktop app for Windows and Linux. When you have to stop in the middle of something, it keeps a note of where you are, what comes next, and the files and links you were using.</p>
+      <div class="cta">
+        <a class="button primary" id="hero-download" href="https://github.com/SamisDone/Parked/releases/latest">Download from GitHub</a>
+        <p class="cta-meta" id="hero-meta" hidden></p>
+      </div>
+      <p class="cta-other"><a href="#download">All downloads and checksums</a></p>
+      <picture>
+        <source srcset="img/home-light.webp" media="(prefers-color-scheme: light)">
+        <img class="shot" src="img/home-dark.webp" width="1600" height="1188" fetchpriority="high"
+          alt="Parked's task list: a navigation pane with a Park a task button, and five tasks, each with its next action, its status, when it was last updated and how many resources it has, with a Resume button.">
+      </picture>
+    </header>
+
+    <section class="wrap section prose" aria-labelledby="problem">
+      <h2 id="problem">The problem</h2>
+      <p>You stop in the middle of things all the time. A meeting starts, the day ends, another project needs you. Stopping is easy. Coming back is the hard part: you have to remember what you already tried, find the files and pages you had open, and work out what to do next.</p>
+      <p>Sticky notes, a Notepad file and forty browser tabs only half work, and a project manager is more than a quick interruption needs. Parked saves your stopping point and nothing else.</p>
+    </section>
+
+    <section class="wrap section" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-text">
+            <h3><span class="step-num">1</span> Park</h3>
+            <p>Press <kbd>Ctrl</kbd> <kbd>N</kbd>, or <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> from any other app. Write where you stopped and what's next, and add the files, folders and links you were using. Only the title is required, so saving takes seconds.</p>
+          </div>
+          <picture>
+            <source srcset="img/create-light.webp" media="(prefers-color-scheme: light)">
+            <img class="shot" src="img/create-dark.webp" width="1203" height="1010" loading="lazy" decoding="async"
+              alt="The Park a task form, filled in: the title Grant application: budget section, a note on where the work stopped, the next action, and a spreadsheet and a folder attached as resources.">
+          </picture>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <h3><span class="step-num">2</span> Find</h3>
+            <p>Everything you've parked is in one list, most recent first. Search checks titles, notes, next actions, file names and links as you type. Here, typing "docx" finds the two tasks that have a Word document attached.</p>
+          </div>
+          <picture>
+            <source srcset="img/search-light.webp" media="(prefers-color-scheme: light)">
+            <img class="shot" src="img/search-dark.webp" width="1203" height="600" loading="lazy" decoding="async"
+              alt="The task list with docx typed in the search box, narrowed to two tasks: the thesis proposal and the Harbor and Pine invoice and report.">
+          </picture>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <h3><span class="step-num">3</span> Resume</h3>
+            <p>Open the task and your note, the next action and every resource are on one page. <strong>Open</strong> starts a file in its usual app. If a file has moved, Parked marks it <strong>Not found</strong> instead of dropping it, and <strong>Locate</strong> points it to the new place.</p>
+          </div>
+          <picture>
+            <source srcset="img/details-light.webp" media="(prefers-color-scheme: light)">
+            <img class="shot" src="img/details-dark.webp" width="1203" height="1064" loading="lazy" decoding="async"
+              alt="The page for the thesis proposal task: where the work stopped, the next action, and four resources. One file is marked Not found and has a Locate button. Resume task, Complete, Edit and Delete buttons are at the bottom.">
+          </picture>
+        </li>
+      </ol>
+    </section>
+
+    <section class="wrap section" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Features</h2>
+      <ul class="features">
+        <li><strong>Three fields.</strong> A title, where you stopped and what's next. Nothing else to fill in.</li>
+        <li><strong>Files, folders and links.</strong> Add them with the buttons, by pasting a link, or by dragging them onto the window. Parked stores where they are and never copies, moves or changes them.</li>
+        <li><strong>Search as you type.</strong> Filter by Active or Parked and sort by last update, creation date or title.</li>
+        <li><strong>Parked, active, completed.</strong> Finished tasks go to an archive and stay there until you delete them. You can reopen any of them.</li>
+        <li><strong>One shortcut away.</strong> Parked waits in the system tray, and <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> brings it up from any app. You can change the shortcut, and starting at sign-in is off unless you turn it on.</li>
+        <li><strong>Stays on your computer.</strong> One SQLite file, no account, no server, no telemetry. It works offline.</li>
+      </ul>
+      <figure class="figure">
+        <img class="shot" src="img/park-a-task.webp" width="962" height="714" loading="lazy" decoding="async"
+          alt="Parking a task: Ctrl+N opens the form, a title, a progress note and a next action are typed, a link is added, two items are dragged in from File Explorer, and Ctrl+S saves the task to the top of the list.">
+        <figcaption>Parking a task, from <kbd>Ctrl</kbd> <kbd>N</kbd> to <kbd>Ctrl</kbd> <kbd>S</kbd>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap section" id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Download</h2>
+      <p class="release-line" id="release-line" hidden></p>
+      <p class="release-line" id="release-fallback" hidden>The version, file sizes and checksums couldn't be loaded. Every file and its checksum is on the <a href="https://github.com/SamisDone/Parked/releases/latest">release page on GitHub</a>.</p>
+      <noscript><p class="release-line">Every file and its SHA-256 checksum is on the <a href="https://github.com/SamisDone/Parked/releases/latest">release page on GitHub</a>.</p></noscript>
+
+      <div class="platforms">
+        <div class="platform">
+          <h3>Windows</h3>
+          <p class="requires">Windows 10 or 11, 64-bit</p>
+          <div class="file">
+            <a class="button primary" data-asset="exe" href="https://github.com/SamisDone/Parked/releases/latest">Download the installer (.exe)</a>
+            <p class="file-note">Installs for your account. No administrator rights needed.</p>
+            <dl class="file-meta" data-meta="exe" hidden>
+              <dt>File</dt><dd data-name="exe"></dd>
+              <dt>Size</dt><dd data-size="exe"></dd>
+              <dt>SHA-256</dt><dd class="hash"><code data-sha="exe"></code> <button type="button" class="copy" data-copy="exe">Copy</button></dd>
+            </dl>
+          </div>
+          <div class="file">
+            <a class="link-strong" data-asset="msi" href="https://github.com/SamisDone/Parked/releases/latest">Windows Installer package (.msi)</a>
+            <p class="file-note">For MSI deployment or a per-machine install.</p>
+            <dl class="file-meta" data-meta="msi" hidden>
+              <dt>File</dt><dd data-name="msi"></dd>
+              <dt>Size</dt><dd data-size="msi"></dd>
+              <dt>SHA-256</dt><dd class="hash"><code data-sha="msi"></code> <button type="button" class="copy" data-copy="msi">Copy</button></dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="platform">
+          <h3>Linux</h3>
+          <p class="requires">64-bit, glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36 and later</p>
+          <div class="file">
+            <a class="button primary" data-asset="appimage" href="https://github.com/SamisDone/Parked/releases/latest">Download the AppImage</a>
+            <p class="file-note">Runs on most distributions without installing anything.</p>
+            <dl class="file-meta" data-meta="appimage" hidden>
+              <dt>File</dt><dd data-name="appimage"></dd>
+              <dt>Size</dt><dd data-size="appimage"></dd>
+              <dt>SHA-256</dt><dd class="hash"><code data-sha="appimage"></code> <button type="button" class="copy" data-copy="appimage">Copy</button></dd>
+            </dl>
+          </div>
+          <div class="file">
+            <a class="link-strong" data-asset="deb" href="https://github.com/SamisDone/Parked/releases/latest">Debian package (.deb)</a>
+            <p class="file-note">For Ubuntu, Debian, Linux Mint, Pop!_OS and other Debian-based systems.</p>
+            <dl class="file-meta" data-meta="deb" hidden>
+              <dt>File</dt><dd data-name="deb"></dd>
+              <dt>Size</dt><dd data-size="deb"></dd>
+              <dt>SHA-256</dt><dd class="hash"><code data-sha="deb"></code> <button type="button" class="copy" data-copy="deb">Copy</button></dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <p class="status" role="status" id="copy-status"></p>
+    </section>
+
+    <section class="wrap section" id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install</h2>
+
+      <div class="install">
+        <h3 id="install-windows">Windows</h3>
+        <ol class="howto">
+          <li>Download the installer (<code data-name="exe">Parked_0.2.0_x64-setup.exe</code>) and open it.</li>
+          <li>
+            <p>Windows may show a blue screen that says <strong>Windows protected your PC</strong>. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+            <p>This isn't a malware warning. SmartScreen shows it for apps that aren't signed with a paid certificate and haven't been downloaded by many people yet, and Parked's installers aren't signed. To check that your download is the real one, compare its checksum with the one above. In PowerShell:</p>
+            <pre><code>Get-FileHash .\<span data-name="exe">Parked_0.2.0_x64-setup.exe</span></code></pre>
+          </li>
+          <li>Follow the installer. Parked installs for your account only and opens when it's done.</li>
+          <li>Parked needs Microsoft Edge WebView2, which Windows 11 and up-to-date Windows 10 already have. If it's missing, the installer downloads it once. Parked itself never goes online.</li>
+        </ol>
+        <p>To update, install the new version over the old one. Your tasks and settings are kept.</p>
+      </div>
+
+      <div class="install">
+        <h3 id="install-linux">Linux</h3>
+        <p>Open a terminal in the folder you downloaded to.</p>
+
+        <h4>Debian package</h4>
+        <p>Install it with apt so the libraries it needs come with it, then open Parked from your app menu:</p>
+        <pre><code>sudo apt install ./<span data-name="deb">Parked_0.2.0_amd64.deb</span></code></pre>
+
+        <h4>AppImage</h4>
+        <p>Make it executable, then start it:</p>
+        <pre><code>chmod +x <span data-name="appimage">Parked_0.2.0_amd64.AppImage</span>
+./<span data-name="appimage">Parked_0.2.0_amd64.AppImage</span></code></pre>
+        <p>If it doesn't start, your system is missing FUSE 2, which AppImages use. Install <code>libfuse2</code> on Ubuntu 22.04, or <code>libfuse2t64</code> on Ubuntu 24.04 and later. If you turn on <strong>Start Parked when you sign in</strong>, leave the AppImage where it is, because the startup entry points to that file.</p>
+        <p>To check a download first, run <code>sha256sum</code> on it and compare the result with the checksum above. To update, install the new <code>.deb</code> the same way or replace the AppImage. Your tasks and settings are kept.</p>
+      </div>
+
+      <figure class="figure">
+        <img class="shot" src="img/onboarding.webp" width="962" height="714" loading="lazy" decoding="async"
+          alt="Parked's first launch: a welcome screen, a screen for choosing the global shortcut where Ctrl+Alt+K is recorded, a question about starting at sign-in answered No, and then the empty task list.">
+        <figcaption>The first launch: three short screens, then your empty task list.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap section" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">FAQ</h2>
+      <div class="faq">
+        <details>
+          <summary>Where are my tasks stored?</summary>
+          <p>In one SQLite file, <code>parked.db</code>, on your own computer:</p>
+          <ul>
+            <li>Windows: <code>%APPDATA%\com.samisdone.parked</code></li>
+            <li>Linux: <code>~/.local/share/com.samisdone.parked</code></li>
+          </ul>
+          <p><strong>Settings â†’ Data â†’ Open folder</strong> takes you there. Parked stores where your files and folders are, never copies of them, and deleting a task never touches the files it pointed to.</p>
+        </details>
+        <details>
+          <summary>Does it work offline?</summary>
+          <p>Yes. Parked has no account, no server and no telemetry, and it never fetches the pages you attach. Links open in your own browser. The only time anything is downloaded is on Windows, if the installer has to fetch WebView2.</p>
+        </details>
+        <details>
+          <summary>Why is there no tray icon on GNOME?</summary>
+          <p>GNOME doesn't show tray icons on its own. Ubuntu's GNOME does, and so do KDE Plasma, Cinnamon, Xfce, MATE and Budgie. On other GNOME desktops, install the <a href="https://extensions.gnome.org/extension/615/appindicator-support/">AppIndicator extension</a>. Without a tray, closing the window exits Parked.</p>
+          <p>Clicking the tray icon on Linux opens its menu rather than the window, because Linux tray icons can't tell the two clicks apart.</p>
+        </details>
+        <details>
+          <summary>What doesn't work on Wayland?</summary>
+          <p>Wayland doesn't let apps listen for shortcuts while another app is in front, so <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> only works on X11. On Wayland, add a custom shortcut in your desktop's keyboard settings that runs <code>parked</code> (or the path to the AppImage). Parked only runs once, so that shortcut brings the open window forward.</p>
+          <p>Wayland also doesn't tell apps when their window is minimized, so <strong>Hide when minimized</strong> isn't available, and Parked restores its window size but not its position. Settings tells you when one of these applies.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall it?</summary>
+          <p><strong>Windows:</strong> open <strong>Settings â†’ Apps â†’ Installed apps</strong> and uninstall Parked. Your tasks stay in <code>%APPDATA%\com.samisdone.parked</code> in case you reinstall, unless you tick the option to delete the application data. You can also delete that folder yourself.</p>
+          <p><strong>Linux:</strong> run <code>sudo apt remove parked</code>, or delete the AppImage. Your tasks stay in <code>~/.local/share/com.samisdone.parked</code>; delete that folder to remove them too.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>Parked is free and open source under the MIT License.</p>
+      <ul>
+        <li><a href="https://github.com/SamisDone/Parked">Source code</a></li>
+        <li><a href="https://github.com/SamisDone/Parked/issues">Report an issue</a></li>
+        <li><a href="https://github.com/SamisDone/Parked/blob/main/LICENSE">License</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
