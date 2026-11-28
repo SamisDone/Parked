@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { FolderOpen, Trash2 } from 'lucide-react'
+import { useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { LoadError } from '@/components/load-error'
+import { SelectorBar } from '@/components/selector-bar'
+import { ShortcutRow } from '@/components/shortcut-row'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +14,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { Switch } from '@/components/ui/switch'
 import { useLoad } from '@/hooks/use-load'
 import {
@@ -24,7 +26,6 @@ import {
   setCloseToTray,
   setLaunchAtStartup,
   setMinimizeToTray,
-  setShortcut,
   setTheme,
   type Settings,
   type Theme,
@@ -76,8 +77,8 @@ function SettingsForm({ initial }: { initial: Settings }) {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col gap-8 p-4 sm:p-6">
-      <h1 className="text-lg font-semibold">Settings</h1>
+    <section className="mx-auto flex w-full max-w-250 flex-col gap-7 px-5 pt-7 pb-9 sm:px-9">
+      <h1 className="text-title">Settings</h1>
 
       <Group title="General">
         <ToggleRow
@@ -111,22 +112,9 @@ function SettingsForm({ initial }: { initial: Settings }) {
       </Group>
 
       <Group title="Appearance">
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <p className="text-sm">Theme</p>
-          <div role="group" aria-label="Theme" className="flex rounded-lg border p-0.5">
-            {THEMES.map((option) => (
-              <Button
-                key={option.value}
-                variant="ghost"
-                size="sm"
-                aria-pressed={settings.theme === option.value}
-                className="h-6 text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
-                onClick={() => changeTheme(option.value)}
-              >
-                {option.label}
-              </Button>
-            ))}
-          </div>
+        <div className="flex min-h-17 flex-wrap items-center justify-between gap-3 rounded-[4px] border border-card-stroke bg-card px-4 py-3">
+          <p>Theme</p>
+          <SelectorBar label="Theme" options={THEMES} value={settings.theme} onChange={changeTheme} />
         </div>
       </Group>
 
@@ -140,11 +128,11 @@ function SettingsForm({ initial }: { initial: Settings }) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="flex flex-col">
-      <h2 id={id} className="text-sm font-medium text-muted-foreground">
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="text-body-strong">
         {title}
       </h2>
-      <div className="divide-y">{children}</div>
+      <div className="flex flex-col gap-1">{children}</div>
     </section>
   )
 }
@@ -159,12 +147,12 @@ type ToggleRowProps = {
 function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
   const id = useId()
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
+    <div className="flex min-h-17 items-center justify-between gap-4 rounded-[4px] border border-card-stroke bg-card px-4 py-3">
       <div className="min-w-0">
-        <label htmlFor={id} className="text-sm">
+        <label htmlFor={id}>
           {label}
         </label>
-        <p id={`${id}-description`} className="text-xs text-muted-foreground">
+        <p id={`${id}-description`} className="text-caption text-muted-foreground">
           {description}
         </p>
       </div>
@@ -174,138 +162,6 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
         onCheckedChange={onChange}
         aria-describedby={`${id}-description`}
       />
-    </div>
-  )
-}
-
-const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'OS', 'AltGraph'])
-
-// Builds the text the Rust side parses, such as "Ctrl+Shift+P". Key codes are
-// used rather than the typed character so the shortcut does not depend on the
-// keyboard layout or on Shift.
-function shortcutFromEvent(event: KeyboardEvent): string | null {
-  if (MODIFIER_KEYS.has(event.key)) {
-    return null
-  }
-  const key = event.code.replace(/^Key/, '').replace(/^Digit/, '')
-  const parts = [
-    event.ctrlKey && 'Ctrl',
-    event.altKey && 'Alt',
-    event.shiftKey && 'Shift',
-    event.metaKey && 'Super',
-    key,
-  ]
-  return parts.filter(Boolean).join('+')
-}
-
-function displayShortcut(shortcut: string): string {
-  return shortcut.replace('Super', 'Win').split('+').join(' + ')
-}
-
-type ShortcutRowProps = {
-  shortcut: string
-  active: boolean
-  onChanged: (shortcut: string) => void
-}
-
-function ShortcutRow({ shortcut, active, onChanged }: ShortcutRowProps) {
-  const [recording, setRecording] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const hintId = useId()
-
-  function stopRecording() {
-    setRecording(false)
-    // The recorder is removed, so focus goes back to the button it replaced.
-    requestAnimationFrame(() => buttonRef.current?.focus())
-  }
-
-  async function record(event: KeyboardEvent<HTMLDivElement>) {
-    const plainTab = event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey
-    if (saving || plainTab) {
-      return
-    }
-    event.preventDefault()
-    if (event.key === 'Escape') {
-      stopRecording()
-      return
-    }
-    const next = shortcutFromEvent(event)
-    if (!next) {
-      return
-    }
-    setSaving(true)
-    try {
-      await setShortcut(next)
-      onChanged(next)
-      setError(null)
-      stopRecording()
-      toast.success('Shortcut changed')
-    } catch (caught) {
-      // Recording stays on so another combination can be tried right away.
-      setError(errorMessage(caught))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm">Open Parked from anywhere</p>
-          <p className="text-xs text-muted-foreground">
-            {active
-              ? `Press ${displayShortcut(shortcut)} in any app to bring Parked to the front.`
-              : `${displayShortcut(shortcut)} is not working because Windows or another app uses it. Choose another shortcut.`}
-          </p>
-        </div>
-        {recording ? (
-          // Not a button: Space and Enter would click it and end recording
-          // instead of becoming part of the shortcut.
-          <div
-            ref={(element) => element?.focus()}
-            tabIndex={0}
-            role="textbox"
-            aria-label="New shortcut"
-            aria-describedby={hintId}
-            className={buttonVariants({
-              variant: 'outline',
-              size: 'sm',
-              className: 'min-w-32 border-ring ring-3 ring-ring/50',
-            })}
-            onKeyDown={record}
-            onBlur={() => setRecording(false)}
-          >
-            Press keys...
-          </div>
-        ) : (
-          <Button
-            ref={buttonRef}
-            variant="outline"
-            size="sm"
-            className="min-w-32"
-            aria-label={`Change shortcut, currently ${displayShortcut(shortcut)}`}
-            onClick={() => {
-              setError(null)
-              setRecording(true)
-            }}
-          >
-            {displayShortcut(shortcut)}
-          </Button>
-        )}
-      </div>
-      {recording && !error && (
-        <p id={hintId} className="text-xs text-muted-foreground">
-          Press the new combination, including Ctrl, Alt or Win. Press Esc to cancel.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
     </div>
   )
 }
@@ -339,25 +195,25 @@ function DataRows({ dataDir }: { dataDir: string }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div className="flex min-h-17 flex-wrap items-center justify-between gap-3 rounded-[4px] border border-card-stroke bg-card px-4 py-3">
         <div className="min-w-0">
-          <p className="text-sm">Storage location</p>
-          <p className="text-xs break-all text-muted-foreground">{dataDir}</p>
+          <p>Storage location</p>
+          <p data-selectable className="text-caption break-all text-muted-foreground">{dataDir}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={openFolder}>
-          <FolderOpen />
+        <Button variant="outline" onClick={openFolder}>
+          <Icon name="openFolder" />
           Open folder
         </Button>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <div className="flex min-h-17 flex-wrap items-center justify-between gap-3 rounded-[4px] border border-card-stroke bg-card px-4 py-3">
         <div className="min-w-0">
-          <p className="text-sm">Delete all tasks</p>
-          <p className="text-xs text-muted-foreground">
+          <p>Delete all tasks</p>
+          <p className="text-caption text-muted-foreground">
             Removes every task and its resource references. Your files and settings are kept.
           </p>
         </div>
-        <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
-          <Trash2 />
+        <Button variant="destructive" onClick={() => setConfirming(true)}>
+          <Icon name="delete" />
           Delete all tasks
         </Button>
       </div>

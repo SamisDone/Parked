@@ -1,5 +1,4 @@
 import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { AddResourceButtons } from '@/components/add-resource-buttons'
@@ -17,6 +16,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -153,9 +153,9 @@ export function TaskForm({
       ref={formRef}
       onSubmit={submit}
       noValidate
-      className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6"
+      className="mx-auto flex w-full max-w-180 flex-col gap-6 px-5 pt-7 pb-9 sm:px-9"
     >
-      <h1 className="text-lg font-semibold">{heading}</h1>
+      <h1 className="text-title">{heading}</h1>
       <DropOverlay visible={dragging} />
 
       <Field
@@ -200,11 +200,11 @@ export function TaskForm({
       </Field>
 
       <section className="flex flex-col gap-2" aria-labelledby={resourcesHeadingId}>
-        <h2 id={resourcesHeadingId} className="text-sm font-medium">
+        <h2 id={resourcesHeadingId} className="text-sm">
           Resources
         </h2>
         {(kept.length > 0 || added.length > 0) && (
-          <ul className="divide-y rounded-lg border">
+          <ul className="flex flex-col gap-1">
             {kept.map((resource) => (
               <ResourceRow
                 key={resource.id}
@@ -236,17 +236,21 @@ export function TaskForm({
           </ul>
         )}
         <AddResourceButtons onPaths={addPaths} onLink={addLink} disabled={saving} />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           You can also drop files and folders onto this window. Parked remembers where they are and
           never copies, moves or changes them.
         </p>
       </section>
 
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={cancel} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit" disabled={saving} aria-keyshortcuts="Control+S">
+        <Button
+          type="submit"
+          disabled={saving}
+          aria-keyshortcuts="Control+S"
+        >
           {submitLabel}
         </Button>
       </div>
@@ -274,11 +278,11 @@ function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) 
     <Button
       type="button"
       variant="ghost"
-      size="icon-sm"
+      size="icon"
       aria-label={`Remove ${name}`}
       onClick={onClick}
     >
-      <X />
+      <Icon name="cancel" className="text-xs" />
     </Button>
   )
 }
@@ -315,7 +319,7 @@ function Field({ label, value, max, error, children }: FieldProps) {
         'aria-describedby': describedBy || undefined,
       })}
       {(error || showCount) && (
-        <div className="flex gap-4 text-xs">
+        <div className="flex gap-4 text-caption">
           {error && (
             <p id={`${id}-error`} className="text-destructive">
               {error}

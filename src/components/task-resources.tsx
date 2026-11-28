@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Ellipsis, ExternalLink, FolderOpen, Pencil, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { AddResourceButtons } from '@/components/add-resource-buttons'
@@ -13,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Icon } from '@/components/ui/icon'
 import { useFileDrop } from '@/hooks/use-file-drop'
 import {
   addResources,
@@ -75,13 +75,13 @@ export function TaskResources({ taskId, resources, onChanged }: TaskResourcesPro
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium text-muted-foreground">Resources</h2>
+      <h2 className="text-body-strong">Resources</h2>
       {resources.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground">
           No resources attached. Drop files or folders here, or add them below.
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="flex flex-col gap-1">
           {resources.map((resource) => (
             <ResourceRow
               key={resource.id}
@@ -178,45 +178,45 @@ function ResourceActions({ resource, onEditLink, onChanged }: ResourceActionsPro
   return (
     <>
       {missing ? (
-        <Button variant="outline" size="sm" onClick={locate}>
+        <Button variant="outline" onClick={locate}>
           Locate
         </Button>
       ) : (
-        <Button variant="ghost" size="sm" onClick={open} aria-label={`Open ${resource.name}`}>
+        <Button variant="outline" onClick={open} aria-label={`Open ${resource.name}`}>
           Open
         </Button>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${resource.name}`}>
-            <Ellipsis />
+          <Button variant="ghost" size="icon" aria-label={`Actions for ${resource.name}`}>
+            <Icon name="more" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={open}>
-            <ExternalLink />
+            <Icon name="openInNew" />
             Open
           </DropdownMenuItem>
           {isPath && !missing && (
             <DropdownMenuItem onSelect={reveal}>
-              <FolderOpen />
+              <Icon name="openFolder" />
               Show in File Explorer
             </DropdownMenuItem>
           )}
           {isPath && (
             <DropdownMenuItem onSelect={locate}>
-              <Search />
+              <Icon name="search" />
               {resource.resourceType === 'folder' ? 'Choose another folder' : 'Choose another file'}
             </DropdownMenuItem>
           )}
           {!isPath && (
             <DropdownMenuItem onSelect={onEditLink}>
-              <Pencil />
+              <Icon name="edit" />
               Edit link
             </DropdownMenuItem>
           )}
           <DropdownMenuItem variant="destructive" onSelect={remove}>
-            <Trash2 />
+            <Icon name="delete" />
             Remove
           </DropdownMenuItem>
         </DropdownMenuContent>

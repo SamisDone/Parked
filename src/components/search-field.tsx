@@ -1,7 +1,7 @@
 import { useRef } from 'react'
-import { Search, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
 import { useCtrlShortcut } from '@/hooks/use-ctrl-shortcut'
 
@@ -21,10 +21,10 @@ export function SearchField({ label, value, onChange }: SearchFieldProps) {
   return (
     // The basis makes a narrow window wrap the controls next to the field
     // onto a new line instead of squeezing the field to nothing.
-    <div className="relative min-w-0 flex-1 basis-48">
-      <Search
-        className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden
+    <div className="relative max-w-80 min-w-0 flex-1 basis-48">
+      <Icon
+        name="search"
+        className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-xs text-muted-foreground"
       />
       <Input
         ref={inputRef}
@@ -43,17 +43,17 @@ export function SearchField({ label, value, onChange }: SearchFieldProps) {
         spellCheck={false}
         autoComplete="off"
         // The browser's own clear button would duplicate the one below.
-        className="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
+        className="pr-15 [&::-webkit-search-cancel-button]:hidden"
       />
       {value !== '' && (
         <Button
           variant="ghost"
           size="icon-xs"
-          className="absolute top-1/2 right-1 -translate-y-1/2"
+          className="absolute top-1/2 right-8 -translate-y-1/2"
           aria-label="Clear search"
           onClick={() => onChange('')}
         >
-          <X />
+          <Icon name="cancel" className="text-[10px]" />
         </Button>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { Paperclip } from 'lucide-react'
+import { Icon } from '@/components/ui/icon'
 
 export function DropOverlay({ visible }: { visible: boolean }) {
   if (!visible) {
@@ -7,10 +7,10 @@ export function DropOverlay({ visible }: { visible: boolean }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-2 z-40 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ring bg-background/90 text-sm"
+      className="pointer-events-none fixed inset-2 z-40 flex flex-col items-center justify-center gap-3 rounded-[8px] border-2 border-dashed border-primary bg-layer/95"
     >
-      <Paperclip className="size-6 text-muted-foreground" strokeWidth={1.5} />
-      <p className="font-medium">Drop to attach to this task</p>
+      <Icon name="attach" className="size-8 text-[32px] text-accent-text" />
+      <p className="text-body-strong">Drop to attach to this task</p>
     </div>
   )
 }

@@ -1,18 +1,10 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import {
-  ArrowLeft,
-  CircleCheck,
-  CirclePause,
-  CirclePlay,
-  Pencil,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react'
 
 import { DeleteTaskDialog } from '@/components/delete-task-dialog'
 import { LoadError } from '@/components/load-error'
 import { TaskResources } from '@/components/task-resources'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { useLoad } from '@/hooks/use-load'
 import { getTask, listResources, type StatusAction } from '@/lib/api'
 import { changeStatusWithToast } from '@/lib/change-status'
@@ -63,15 +55,19 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
   }
 
   return (
-    <article className="mx-auto flex w-full max-w-2xl flex-col gap-8 p-4 sm:p-6">
-      <header className="flex flex-col gap-3">
-        <Button variant="ghost" size="sm" className="-ml-2 self-start" onClick={goBack}>
-          <ArrowLeft />
+    <article className="mx-auto flex w-full max-w-250 flex-col gap-7 px-5 pt-5 pb-9 sm:px-9">
+      <header className="flex flex-col gap-1">
+        <Button variant="ghost" size="sm" className="-ml-2.5 self-start" onClick={goBack}>
+          <Icon name="back" className="text-xs" />
           Back
         </Button>
-        <h1 className="text-xl font-semibold text-balance break-words">{task.title}</h1>
-        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-          <Meta term="Status" value={STATUS_LABELS[task.status]} />
+        <h1 data-selectable className="mt-2 text-title text-balance break-words">{task.title}</h1>
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+          <Meta
+            term="Status"
+            value={STATUS_LABELS[task.status]}
+            highlight={task.status === 'active'}
+          />
           <Meta term="Created" value={formatDateTime(task.createdAt)} />
           <Meta term="Last updated" value={formatRelative(task.updatedAt)} />
           {task.completedAt && <Meta term="Completed" value={formatDateTime(task.completedAt)} />}
@@ -84,7 +80,12 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
         emptyText="No progress note saved."
       />
 
-      <Section title="Next action" text={task.nextAction} emptyText="No next action saved.">
+      <Section
+        title="Next action"
+        text={task.nextAction}
+        emptyText="No next action saved."
+        prominent
+      >
         <Button variant="link" className="h-auto self-start p-0" onClick={edit}>
           Add a next action
         </Button>
@@ -92,15 +93,15 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
 
       <TaskResources taskId={taskId} resources={resources} onChanged={reload} />
 
-      <div className="flex flex-wrap gap-2 border-t pt-6">
+      <div className="flex flex-wrap gap-2">
         {task.status === 'parked' && (
           <>
             <Button onClick={() => changeStatus('resume')} disabled={pending}>
-              <CirclePlay />
+              <Icon name="play" />
               Resume task
             </Button>
             <Button variant="outline" onClick={() => changeStatus('complete')} disabled={pending}>
-              <CircleCheck />
+              <Icon name="completed" />
               Complete
             </Button>
           </>
@@ -108,27 +109,27 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
         {task.status === 'active' && (
           <>
             <Button onClick={() => changeStatus('complete')} disabled={pending}>
-              <CircleCheck />
+              <Icon name="completed" />
               Complete
             </Button>
             <Button variant="outline" onClick={() => changeStatus('park')} disabled={pending}>
-              <CirclePause />
+              <Icon name="pause" />
               Park
             </Button>
           </>
         )}
         {task.status === 'completed' && (
           <Button onClick={() => changeStatus('reopen')} disabled={pending}>
-            <RotateCcw />
+            <Icon name="refresh" />
             Reopen
           </Button>
         )}
         <Button variant="outline" onClick={edit}>
-          <Pencil />
+          <Icon name="edit" />
           Edit
         </Button>
         <Button variant="destructive" className="ml-auto" onClick={() => setDeleteOpen(true)}>
-          <Trash2 />
+          <Icon name="delete" />
           Delete
         </Button>
       </div>
@@ -143,11 +144,13 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
   )
 }
 
-function Meta({ term, value }: { term: string; value: string }) {
+type MetaProps = { term: string; value: string; highlight?: boolean }
+
+function Meta({ term, value, highlight }: MetaProps) {
   return (
     <div className="flex gap-1">
       <dt>{term}:</dt>
-      <dd className="text-foreground">{value}</dd>
+      <dd className={highlight ? 'text-accent-text' : 'text-foreground'}>{value}</dd>
     </div>
   )
 }
@@ -156,23 +159,31 @@ type SectionProps = {
   title: string
   text: string
   emptyText: string
+  // The next action is what the user acts on first, so it gets an accent edge.
+  prominent?: boolean
   // Shown under the empty text to offer a way to fill the section in.
   children?: ReactNode
 }
 
-function Section({ title, text, emptyText, children }: SectionProps) {
+function Section({ title, text, emptyText, prominent, children }: SectionProps) {
   const empty = text.trim() === ''
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>
-      {empty ? (
-        <>
-          <p className="text-sm text-muted-foreground">{emptyText}</p>
-          {children}
-        </>
-      ) : (
-        <p className="text-sm whitespace-pre-wrap break-words">{text}</p>
-      )}
+      <h2 className="text-body-strong">{title}</h2>
+      <div
+        className={`flex flex-col items-start gap-1 rounded-[4px] border border-card-stroke bg-card px-4 py-3 ${prominent && !empty ? 'border-l-[3px] border-l-primary' : ''}`}
+      >
+        {empty ? (
+          <>
+            <p className="text-muted-foreground">{emptyText}</p>
+            {children}
+          </>
+        ) : (
+          <p data-selectable className="whitespace-pre-wrap break-words text-pretty">
+            {text}
+          </p>
+        )}
+      </div>
     </section>
   )
 }

@@ -150,6 +150,8 @@ export type Settings = {
   shortcutActive: boolean
   launchAtStartup: boolean
   dataDir: string
+  // False until the first-launch onboarding has been finished.
+  onboarded: boolean
 }
 
 export function getSettings() {
@@ -176,6 +178,10 @@ export function setLaunchAtStartup(enabled: boolean) {
 // already uses the combination.
 export function setShortcut(shortcut: string) {
   return invoke<void>('set_shortcut', { shortcut })
+}
+
+export function completeOnboarding() {
+  return invoke<void>('complete_onboarding')
 }
 
 export function openDataFolder() {

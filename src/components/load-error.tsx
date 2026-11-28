@@ -12,7 +12,7 @@ export function LoadError({ message, onRetry, onBack }: LoadErrorProps) {
       role="alert"
       className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
     >
-      <p className="max-w-sm text-sm text-pretty">{message}</p>
+      <p className="max-w-sm text-pretty">{message}</p>
       <div className="flex gap-2">
         {onBack && (
           <Button variant="outline" onClick={onBack}>

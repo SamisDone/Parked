@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { FilePlus, FolderPlus, Link } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { LinkDialog } from '@/components/link-dialog'
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { errorMessage, pickFiles, pickFolder } from '@/lib/api'
 
 type AddResourceButtonsProps = {
@@ -31,31 +31,28 @@ export function AddResourceButtons({ onPaths, onLink, disabled }: AddResourceBut
       <Button
         type="button"
         variant="outline"
-        size="sm"
         disabled={disabled}
         onClick={() => pick(() => pickFiles(true))}
       >
-        <FilePlus />
+        <Icon name="openFile" />
         Add files
       </Button>
       <Button
         type="button"
         variant="outline"
-        size="sm"
         disabled={disabled}
         onClick={() => pick(async () => [await pickFolder()].filter((path) => path !== null))}
       >
-        <FolderPlus />
+        <Icon name="newFolder" />
         Add folder
       </Button>
       <Button
         type="button"
         variant="outline"
-        size="sm"
         disabled={disabled}
         onClick={() => setLinkOpen(true)}
       >
-        <Link />
+        <Icon name="link" />
         Add link
       </Button>
       <LinkDialog

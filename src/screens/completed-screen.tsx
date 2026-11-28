@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 
 import { LoadError } from '@/components/load-error'
 import { SearchField } from '@/components/search-field'
+import { Icon } from '@/components/ui/icon'
 import { useLoad } from '@/hooks/use-load'
 import { listTasks } from '@/lib/api'
 import { formatDay } from '@/lib/format-time'
@@ -27,19 +28,23 @@ export function CompletedScreen() {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 sm:p-6">
-      <h1 className="text-lg font-semibold">Completed</h1>
+    <section className="mx-auto flex w-full max-w-250 flex-col px-5 pt-7 pb-9 sm:px-9">
+      <h1 className="text-title">Completed</h1>
       {(tasks.length > 0 || searching) && (
-        <SearchField label="Search completed tasks" value={search} onChange={setSearch} />
+        // The field grows along a row; on its own in this column it would
+        // stretch to its flex basis in height instead.
+        <div className="mt-5 mb-3 flex">
+          <SearchField label="Search completed tasks" value={search} onChange={setSearch} />
+        </div>
       )}
       {tasks.length === 0 ? (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="mt-5 text-muted-foreground">
           {searching
             ? `No completed tasks match “${search.trim()}”.`
             : 'Tasks you complete will appear here.'}
         </p>
       ) : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="flex flex-col gap-1">
           {tasks.map((task) => (
             <li key={task.id}>
               <button
@@ -47,14 +52,18 @@ export function CompletedScreen() {
                 onClick={() =>
                   navigate({ name: 'details', taskId: task.id, returnTo: 'completed' })
                 }
-                className="flex w-full flex-col items-start gap-0.5 px-4 py-3 text-left outline-none transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex w-full items-center gap-4 rounded-[4px] border border-card-stroke bg-card px-4 py-3 text-left outline-none transition-colors duration-[83ms] hover:bg-card-hover focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <span className="max-w-full truncate font-medium">{task.title}</span>
-                {task.completedAt && (
-                  <span className="text-xs text-muted-foreground">
-                    Completed {formatDay(task.completedAt)}
-                  </span>
-                )}
+                <Icon name="completed" className="size-5 text-xl text-success" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate">{task.title}</span>
+                  {task.completedAt && (
+                    <span className="text-caption text-muted-foreground">
+                      Completed {formatDay(task.completedAt)}
+                    </span>
+                  )}
+                </span>
+                <Icon name="chevronRight" className="text-xs text-muted-foreground" />
               </button>
             </li>
           ))}

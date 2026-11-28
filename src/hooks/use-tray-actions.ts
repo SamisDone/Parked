@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { listen } from '@tauri-apps/api/event'
 
 import { useListView } from '@/store/list-view'
-import { useNavigation } from '@/store/navigation'
+import { isFlowScreen, useNavigation } from '@/store/navigation'
 
 // The tray menu runs in Rust; it shows the window and then asks the page to
 // open the screen the item stands for.
@@ -13,8 +13,7 @@ export function useTrayActions() {
 
     listen<string>('tray-action', ({ payload }) => {
       const { screen, navigate } = useNavigation.getState()
-      // Switching screens from a form would throw away what is being typed.
-      if (screen.name === 'create' || screen.name === 'edit') {
+      if (isFlowScreen(screen)) {
         return
       }
       if (payload === 'create') {
