@@ -1,16 +1,34 @@
-import { Plus } from 'lucide-react'
+import { useEffect } from 'react'
+import { Plus, Settings } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
+import { useTrayActions } from '@/hooks/use-tray-actions'
+import { getSettings } from '@/lib/api'
 import { CompletedScreen } from '@/screens/completed-screen'
 import { CreateTaskScreen } from '@/screens/create-task-screen'
 import { EditTaskScreen } from '@/screens/edit-task-screen'
 import { HomeScreen } from '@/screens/home-screen'
+import { SettingsScreen } from '@/screens/settings-screen'
 import { TaskDetailsScreen } from '@/screens/task-details-screen'
 import { useNavigation, type ListScreen, type Screen } from '@/store/navigation'
+import { useTheme } from '@/store/theme'
+
+type Section = ListScreen | 'settings'
 
 function App() {
   const screen = useNavigation((state) => state.screen)
+  const theme = useTheme((state) => state.theme)
+  useTrayActions()
+
+  // The cached theme was applied before the first render; this brings it in
+  // line with the saved setting in case the cache was missing or stale.
+  useEffect(() => {
+    getSettings().then(
+      (settings) => useTheme.getState().setTheme(settings.theme),
+      (error: unknown) => console.error('Parked could not load the theme setting', error),
+    )
+  }, [])
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -18,18 +36,18 @@ function App() {
       <main className="flex flex-1 flex-col">
         <CurrentScreen screen={screen} />
       </main>
-      {/* The app is dark-only until the theme setting lands with Settings. */}
-      <Toaster theme="dark" position="bottom-right" />
+      <Toaster theme={theme} position="bottom-right" />
     </div>
   )
 }
 
 // Forms have no section so the header hides its navigation there; leaving a
 // form must go through Cancel, which guards unsaved changes.
-function sectionOf(screen: Screen): ListScreen | null {
+function sectionOf(screen: Screen): Section | null {
   switch (screen.name) {
     case 'home':
     case 'completed':
+    case 'settings':
       return screen.name
     case 'details':
       return screen.returnTo
@@ -39,7 +57,7 @@ function sectionOf(screen: Screen): ListScreen | null {
   }
 }
 
-function AppHeader({ section }: { section: ListScreen | null }) {
+function AppHeader({ section }: { section: Section | null }) {
   const navigate = useNavigation((state) => state.navigate)
 
   return (
@@ -61,6 +79,16 @@ function AppHeader({ section }: { section: ListScreen | null }) {
           <Button size="sm" onClick={() => navigate({ name: 'create' })}>
             <Plus />
             Park a task
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Settings"
+            aria-current={section === 'settings' ? 'page' : undefined}
+            className="text-muted-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+            onClick={() => navigate({ name: 'settings' })}
+          >
+            <Settings />
           </Button>
         </>
       )}
@@ -94,6 +122,8 @@ function CurrentScreen({ screen }: { screen: Screen }) {
       return <HomeScreen />
     case 'completed':
       return <CompletedScreen />
+    case 'settings':
+      return <SettingsScreen />
     case 'create':
       return <CreateTaskScreen />
     case 'details':

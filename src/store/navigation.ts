@@ -4,6 +4,7 @@ export type ListScreen = 'home' | 'completed'
 
 export type Screen =
   | { name: ListScreen }
+  | { name: 'settings' }
   | { name: 'create' }
   | { name: 'details'; taskId: string; returnTo: ListScreen }
   | { name: 'edit'; taskId: string; returnTo: ListScreen }

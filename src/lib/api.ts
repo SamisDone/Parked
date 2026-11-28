@@ -137,3 +137,50 @@ export function pickFiles(multiple: boolean) {
 export function pickFolder() {
   return invoke<string | null>('pick_folder')
 }
+
+export type Theme = 'light' | 'dark' | 'system'
+
+export type Settings = {
+  theme: Theme
+  closeToTray: boolean
+  minimizeToTray: boolean
+  shortcut: string
+  // False when Windows refused the saved shortcut, so it does nothing.
+  shortcutActive: boolean
+  launchAtStartup: boolean
+  dataDir: string
+}
+
+export function getSettings() {
+  return invoke<Settings>('get_settings')
+}
+
+export function setTheme(theme: Theme) {
+  return invoke<void>('set_theme', { theme })
+}
+
+export function setCloseToTray(enabled: boolean) {
+  return invoke<void>('set_close_to_tray', { enabled })
+}
+
+export function setMinimizeToTray(enabled: boolean) {
+  return invoke<void>('set_minimize_to_tray', { enabled })
+}
+
+export function setLaunchAtStartup(enabled: boolean) {
+  return invoke<void>('set_launch_at_startup', { enabled })
+}
+
+// Rejects, keeping the current shortcut, when Windows or another app
+// already uses the combination.
+export function setShortcut(shortcut: string) {
+  return invoke<void>('set_shortcut', { shortcut })
+}
+
+export function openDataFolder() {
+  return invoke<void>('open_data_folder')
+}
+
+export function deleteAllTasks() {
+  return invoke<void>('delete_all_tasks')
+}
