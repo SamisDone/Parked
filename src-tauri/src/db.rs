@@ -1,7 +1,23 @@
 use std::fmt;
 use std::path::Path;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use rusqlite::Connection;
+
+pub struct Database(Mutex<Connection>);
+
+impl Database {
+    pub fn new(connection: Connection) -> Self {
+        Database(Mutex::new(connection))
+    }
+
+    // A panic while the lock was held cannot leave SQLite half-written: an
+    // unfinished rusqlite transaction rolls back when dropped. Recovering the
+    // guard keeps the app usable instead of failing every later command.
+    pub fn connection(&self) -> MutexGuard<'_, Connection> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 // Append only. The position in this list is the schema version stored in
 // `PRAGMA user_version`, so editing or reordering a shipped migration would
@@ -71,17 +87,18 @@ fn migrate(connection: &mut Connection) -> Result<(), DbError> {
 }
 
 #[cfg(test)]
+pub fn open_in_memory() -> Connection {
+    let mut connection = Connection::open_in_memory().unwrap();
+    configure(&connection).unwrap();
+    migrate(&mut connection).unwrap();
+    connection
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
     const NOW: &str = "2026-11-28T12:00:00Z";
-
-    fn open_in_memory() -> Connection {
-        let mut connection = Connection::open_in_memory().unwrap();
-        configure(&connection).unwrap();
-        migrate(&mut connection).unwrap();
-        connection
-    }
 
     fn schema_version(connection: &Connection) -> i64 {
         connection
