@@ -3,6 +3,7 @@ import { Plus, Settings } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
+import { useCtrlShortcut } from '@/hooks/use-ctrl-shortcut'
 import { useTrayActions } from '@/hooks/use-tray-actions'
 import { getSettings } from '@/lib/api'
 import { CompletedScreen } from '@/screens/completed-screen'
@@ -19,7 +20,14 @@ type Section = ListScreen | 'settings'
 function App() {
   const screen = useNavigation((state) => state.screen)
   const theme = useTheme((state) => state.theme)
+  const navigate = useNavigation((state) => state.navigate)
   useTrayActions()
+  useCtrlShortcut('n', () => {
+    // From a form, a new checkpoint would throw away what is being typed.
+    if (screen.name !== 'create' && screen.name !== 'edit') {
+      navigate({ name: 'create' })
+    }
+  })
 
   // The cached theme was applied before the first render; this brings it in
   // line with the saved setting in case the cache was missing or stale.
@@ -76,7 +84,11 @@ function AppHeader({ section }: { section: Section | null }) {
               Completed
             </NavButton>
           </nav>
-          <Button size="sm" onClick={() => navigate({ name: 'create' })}>
+          <Button
+            size="sm"
+            aria-keyshortcuts="Control+N"
+            onClick={() => navigate({ name: 'create' })}
+          >
             <Plus />
             Park a task
           </Button>
@@ -131,7 +143,9 @@ function CurrentScreen({ screen }: { screen: Screen }) {
         <TaskDetailsScreen key={screen.taskId} taskId={screen.taskId} returnTo={screen.returnTo} />
       )
     case 'edit':
-      return <EditTaskScreen key={screen.taskId} taskId={screen.taskId} returnTo={screen.returnTo} />
+      return (
+        <EditTaskScreen key={screen.taskId} taskId={screen.taskId} returnTo={screen.returnTo} />
+      )
   }
 }
 

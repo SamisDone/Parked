@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useCtrlShortcut } from '@/hooks/use-ctrl-shortcut'
 import { useFileDrop } from '@/hooks/use-file-drop'
 import {
   checkUrl,
@@ -66,6 +67,12 @@ export function TaskForm({
   const [kept, setKept] = useState(initialResources)
   const [added, setAdded] = useState<DraftResource[]>([])
   const dragging = useFileDrop(addPaths)
+  const formRef = useRef<HTMLFormElement>(null)
+  useCtrlShortcut('s', () => {
+    if (!saving) {
+      formRef.current?.requestSubmit()
+    }
+  })
 
   const resourcesChanged = added.length > 0 || kept.length !== initialResources.length
 
@@ -143,6 +150,7 @@ export function TaskForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={submit}
       noValidate
       className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 sm:p-6"
@@ -150,10 +158,13 @@ export function TaskForm({
       <h1 className="text-lg font-semibold">{heading}</h1>
       <DropOverlay visible={dragging} />
 
-      <Field label="Task title" value={values.title.trim()} max={TITLE_MAX_CHARS} error={errors.title}>
-        {(props) => (
-          <Input {...props} value={values.title} onChange={change('title')} autoFocus />
-        )}
+      <Field
+        label="Task title"
+        value={values.title.trim()}
+        max={TITLE_MAX_CHARS}
+        error={errors.title}
+      >
+        {(props) => <Input {...props} value={values.title} onChange={change('title')} autoFocus />}
       </Field>
 
       <Field
@@ -226,8 +237,8 @@ export function TaskForm({
         )}
         <AddResourceButtons onPaths={addPaths} onLink={addLink} disabled={saving} />
         <p className="text-xs text-muted-foreground">
-          You can also drop files and folders onto this window. Parked remembers where they are
-          and never copies, moves or changes them.
+          You can also drop files and folders onto this window. Parked remembers where they are and
+          never copies, moves or changes them.
         </p>
       </section>
 
@@ -235,7 +246,7 @@ export function TaskForm({
         <Button type="button" variant="outline" onClick={cancel} disabled={saving}>
           Cancel
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving} aria-keyshortcuts="Control+S">
           {submitLabel}
         </Button>
       </div>

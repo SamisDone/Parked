@@ -1,7 +1,9 @@
+import { useRef } from 'react'
 import { Search, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useCtrlShortcut } from '@/hooks/use-ctrl-shortcut'
 
 type SearchFieldProps = {
   label: string
@@ -10,6 +12,12 @@ type SearchFieldProps = {
 }
 
 export function SearchField({ label, value, onChange }: SearchFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  useCtrlShortcut('f', () => {
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  })
+
   return (
     // The basis makes a narrow window wrap the controls next to the field
     // onto a new line instead of squeezing the field to nothing.
@@ -19,8 +27,10 @@ export function SearchField({ label, value, onChange }: SearchFieldProps) {
         aria-hidden
       />
       <Input
+        ref={inputRef}
         type="search"
         aria-label={label}
+        aria-keyshortcuts="Control+F"
         placeholder={`${label}...`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
