@@ -23,6 +23,10 @@
 </p>
 
 <p align="center">
+  <a href="https://parked.pages.dev"><strong>Download from parked.pages.dev</strong></a>
+</p>
+
+<p align="center">
   <a href="#why-parked">Why</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#features">Features</a> ·
@@ -153,7 +157,7 @@ Parked stays small on purpose. It does **not** track your activity, capture scre
 
 Parked runs on **Windows 10 and 11** (64-bit) and on **64-bit Linux** with glibc 2.35 or newer, which covers Ubuntu 22.04, Debian 12, Fedora 36 and later releases of most distributions.
 
-Download from the [latest release](https://github.com/SamisDone/Parked/releases/latest). Every file in a release gives you the same app, and the release notes list a SHA-256 checksum for each one.
+Download from the [Parked website](https://parked.pages.dev), which picks the right file for your system, or from the [latest release](https://github.com/SamisDone/Parked/releases/latest). Every file in a release gives you the same app, and the release notes list a SHA-256 checksum for each one.
 
 ### Windows
 
