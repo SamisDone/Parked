@@ -8,6 +8,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::db::Database;
 use crate::desktop::{self, DesktopState};
 use crate::error::AppError;
+use crate::platform;
 use crate::resources::{self, NewResource, OpenTarget, PathInfo, Resource};
 use crate::settings::{self, Theme};
 use crate::tasks::{self, ResourceChanges, StatusAction, Task, TaskInput, TaskQuery};
@@ -37,6 +38,12 @@ impl CommandError {
             message: message.to_string(),
         }
     }
+}
+
+// Picks the wording for the system Parked is running on, so a Linux user is
+// never told that Windows refused something.
+const fn by_os(windows: &'static str, other: &'static str) -> &'static str {
+    if cfg!(windows) { windows } else { other }
 }
 
 impl From<AppError> for CommandError {
@@ -211,10 +218,24 @@ pub async fn open_resource(app: AppHandle, id: String) -> Result<(), CommandErro
         let opener = app.opener();
         match target {
             OpenTarget::Path(path) => opener.open_path(path, None::<&str>).map_err(|error| {
-                CommandError::system("Windows could not open this item. Please try again.", error)
+                CommandError::system(
+                    by_os(
+                        "Windows could not open this item. Please try again.",
+                        "Your system could not open this item. Check that an app is set to \
+                         open this type of file, then try again.",
+                    ),
+                    error,
+                )
             }),
             OpenTarget::Url(url) => opener.open_url(url, None::<&str>).map_err(|error| {
-                CommandError::system("Windows could not open this link in your browser.", error)
+                CommandError::system(
+                    by_os(
+                        "Windows could not open this link in your browser.",
+                        "Your system could not open this link. Check that a default browser \
+                         is set, then try again.",
+                    ),
+                    error,
+                )
             }),
         }
     })
@@ -229,7 +250,13 @@ pub async fn reveal_resource(app: AppHandle, id: String) -> Result<(), CommandEr
     .await?;
     blocking(move || {
         app.opener().reveal_item_in_dir(path).map_err(|error| {
-            CommandError::system("Windows could not show this item in File Explorer.", error)
+            CommandError::system(
+                by_os(
+                    "Windows could not show this item in File Explorer.",
+                    "Your file manager could not show this item.",
+                ),
+                error,
+            )
         })
     })
     .await
@@ -276,6 +303,16 @@ pub async fn pick_folder(window: Window) -> Result<Option<String>, CommandError>
     .await
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ShortcutStatus {
+    Active,
+    // The system or another app refused the saved shortcut at startup.
+    InUse,
+    // The session cannot deliver global shortcuts at all, as on Wayland.
+    Unsupported,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsView {
@@ -283,9 +320,14 @@ pub struct SettingsView {
     close_to_tray: bool,
     minimize_to_tray: bool,
     shortcut: String,
-    // False when Windows refused the saved shortcut at startup, so the
-    // settings screen can say it is not working.
-    shortcut_active: bool,
+    // Lets the settings screen say why a shortcut is not working.
+    shortcut_status: ShortcutStatus,
+    // False when the desktop shows no tray icons, so the tray options
+    // cannot work and the settings screen says so.
+    tray_available: bool,
+    // False on Wayland, which never tells apps their window was minimized,
+    // so hiding in the tray on minimize cannot work.
+    minimize_reported: bool,
     launch_at_startup: bool,
     data_dir: String,
     onboarded: bool,
@@ -300,8 +342,15 @@ pub async fn get_settings(app: AppHandle) -> Result<SettingsView, CommandError> 
     let preferences = with_connection(app.clone(), settings::load).await?;
     blocking(move || {
         let active = app.state::<DesktopState>().active_shortcut();
-        // Windows keeps the startup entry, so it is read from there rather
-        // than from a saved copy that could disagree with it.
+        let shortcut_status = if !platform::shortcuts_supported() {
+            ShortcutStatus::Unsupported
+        } else if active.as_deref() == Some(preferences.shortcut.as_str()) {
+            ShortcutStatus::Active
+        } else {
+            ShortcutStatus::InUse
+        };
+        // The system keeps the startup entry, so it is read from there
+        // rather than from a saved copy that could disagree with it.
         let launch_at_startup = app.autolaunch().is_enabled().map_err(|error| {
             CommandError::system("Parked could not read the startup setting.", error)
         })?;
@@ -309,8 +358,10 @@ pub async fn get_settings(app: AppHandle) -> Result<SettingsView, CommandError> 
             theme: preferences.theme,
             close_to_tray: preferences.close_to_tray,
             minimize_to_tray: preferences.minimize_to_tray,
-            shortcut_active: active.as_deref() == Some(preferences.shortcut.as_str()),
             shortcut: preferences.shortcut,
+            shortcut_status,
+            tray_available: platform::tray_available(),
+            minimize_reported: platform::minimize_reported(),
             launch_at_startup,
             data_dir: data_dir(&app)?.to_string_lossy().into_owned(),
             onboarded: preferences.onboarded,
@@ -360,7 +411,11 @@ pub async fn set_launch_at_startup(app: AppHandle, enabled: bool) -> Result<(), 
         };
         result.map_err(|error| {
             CommandError::system(
-                "Windows did not accept the startup setting. Please try again.",
+                by_os(
+                    "Windows did not accept the startup setting. Please try again.",
+                    "Parked could not change its entry in your autostart folder. \
+                     Please try again.",
+                ),
                 error,
             )
         })
@@ -368,7 +423,7 @@ pub async fn set_launch_at_startup(app: AppHandle, enabled: bool) -> Result<(), 
     .await
 }
 
-// Saved only after Windows accepts the new shortcut, so a refused one never
+// Saved only after the system accepts the new shortcut, so a refused one never
 // replaces the working shortcut.
 #[tauri::command]
 pub async fn set_shortcut(app: AppHandle, shortcut: String) -> Result<(), CommandError> {
@@ -392,7 +447,15 @@ pub async fn open_data_folder(app: AppHandle) -> Result<(), CommandError> {
         let dir = data_dir(&app)?;
         app.opener()
             .open_path(dir.to_string_lossy(), None::<&str>)
-            .map_err(|error| CommandError::system("Windows could not open the data folder.", error))
+            .map_err(|error| {
+                CommandError::system(
+                    by_os(
+                        "Windows could not open the data folder.",
+                        "Your file manager could not open the data folder.",
+                    ),
+                    error,
+                )
+            })
     })
     .await
 }

@@ -2,6 +2,7 @@ mod commands;
 mod db;
 mod desktop;
 mod error;
+mod platform;
 mod resources;
 mod settings;
 mod tasks;
