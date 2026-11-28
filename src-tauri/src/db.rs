@@ -34,7 +34,10 @@ impl Database {
 // Append only. The position in this list is the schema version stored in
 // `PRAGMA user_version`, so editing or reordering a shipped migration would
 // leave existing databases out of sync with the code.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_initial.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_initial.sql"),
+    include_str!("../migrations/0002_onboarding.sql"),
+];
 
 #[derive(Debug)]
 pub enum DbError {
@@ -182,6 +185,65 @@ mod tests {
 
         assert_eq!(schema_version(&connection), MIGRATIONS.len() as i64);
         assert_eq!(count(&connection, "tasks"), 1);
+    }
+
+    fn onboarded_row(connection: &Connection) -> Option<String> {
+        connection
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'onboarded'",
+                [],
+                |row| row.get(0),
+            )
+            .ok()
+    }
+
+    // A database as the first release left it, before onboarding existed.
+    fn open_at_first_version() -> Connection {
+        let connection = Connection::open_in_memory().unwrap();
+        configure(&connection).unwrap();
+        connection.execute_batch(MIGRATIONS[0]).unwrap();
+        connection.pragma_update(None, "user_version", 1).unwrap();
+        connection
+    }
+
+    #[test]
+    fn new_database_has_not_finished_onboarding() {
+        let connection = open_in_memory();
+        assert_eq!(onboarded_row(&connection), None);
+    }
+
+    #[test]
+    fn upgrade_with_tasks_skips_onboarding() {
+        let mut connection = open_at_first_version();
+        insert_task(&connection, "t1", "Website redesign", "parked", None).unwrap();
+
+        migrate(&mut connection).unwrap();
+
+        assert_eq!(onboarded_row(&connection).as_deref(), Some("true"));
+    }
+
+    #[test]
+    fn upgrade_with_only_settings_skips_onboarding() {
+        let mut connection = open_at_first_version();
+        connection
+            .execute(
+                "INSERT INTO settings (key, value) VALUES ('theme', 'light')",
+                [],
+            )
+            .unwrap();
+
+        migrate(&mut connection).unwrap();
+
+        assert_eq!(onboarded_row(&connection).as_deref(), Some("true"));
+    }
+
+    #[test]
+    fn upgrade_of_an_unused_database_keeps_onboarding() {
+        let mut connection = open_at_first_version();
+
+        migrate(&mut connection).unwrap();
+
+        assert_eq!(onboarded_row(&connection), None);
     }
 
     #[test]

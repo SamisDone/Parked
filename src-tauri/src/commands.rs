@@ -288,6 +288,7 @@ pub struct SettingsView {
     shortcut_active: bool,
     launch_at_startup: bool,
     data_dir: String,
+    onboarded: bool,
 }
 
 fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, CommandError> {
@@ -312,6 +313,7 @@ pub async fn get_settings(app: AppHandle) -> Result<SettingsView, CommandError> 
             shortcut: preferences.shortcut,
             launch_at_startup,
             data_dir: data_dir(&app)?.to_string_lossy().into_owned(),
+            onboarded: preferences.onboarded,
         })
     })
     .await
@@ -377,6 +379,11 @@ pub async fn set_shortcut(app: AppHandle, shortcut: String) -> Result<(), Comman
         settings::set_shortcut(connection, &shortcut)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn complete_onboarding(app: AppHandle) -> Result<(), CommandError> {
+    with_connection(app, settings::complete_onboarding).await
 }
 
 #[tauri::command]

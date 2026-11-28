@@ -10,6 +10,7 @@ const CLOSE_TO_TRAY: &str = "close_to_tray";
 const MINIMIZE_TO_TRAY: &str = "minimize_to_tray";
 const SHORTCUT: &str = "shortcut";
 const WINDOW: &str = "window";
+const ONBOARDED: &str = "onboarded";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -44,6 +45,7 @@ pub struct Preferences {
     pub close_to_tray: bool,
     pub minimize_to_tray: bool,
     pub shortcut: String,
+    pub onboarded: bool,
 }
 
 impl Default for Preferences {
@@ -53,6 +55,7 @@ impl Default for Preferences {
             close_to_tray: true,
             minimize_to_tray: false,
             shortcut: DEFAULT_SHORTCUT.to_string(),
+            onboarded: false,
         }
     }
 }
@@ -104,6 +107,7 @@ pub fn load(connection: &Connection) -> Result<Preferences, AppError> {
         close_to_tray: get_bool(connection, CLOSE_TO_TRAY, defaults.close_to_tray)?,
         minimize_to_tray: get_bool(connection, MINIMIZE_TO_TRAY, defaults.minimize_to_tray)?,
         shortcut: get(connection, SHORTCUT)?.unwrap_or(defaults.shortcut),
+        onboarded: get_bool(connection, ONBOARDED, defaults.onboarded)?,
     })
 }
 
@@ -129,6 +133,11 @@ pub fn set_minimize_to_tray(connection: &Connection, enabled: bool) -> Result<()
 
 pub fn set_shortcut(connection: &Connection, shortcut: &str) -> Result<(), AppError> {
     set(connection, SHORTCUT, shortcut)
+}
+
+// There is no way back: onboarding only ever runs once.
+pub fn complete_onboarding(connection: &Connection) -> Result<(), AppError> {
+    set(connection, ONBOARDED, "true")
 }
 
 pub fn window_state(connection: &Connection) -> Result<Option<WindowState>, AppError> {
@@ -159,6 +168,7 @@ mod tests {
         assert_eq!(load(&connection).unwrap(), Preferences::default());
         assert_eq!(Preferences::default().theme, Theme::Dark);
         assert!(Preferences::default().close_to_tray);
+        assert!(!Preferences::default().onboarded);
         assert_eq!(window_state(&connection).unwrap(), None);
     }
 
@@ -179,6 +189,7 @@ mod tests {
                 close_to_tray: false,
                 minimize_to_tray: true,
                 shortcut: "Ctrl+Alt+K".to_string(),
+                onboarded: false,
             }
         );
     }
@@ -194,6 +205,34 @@ mod tests {
         assert_eq!(preferences.theme, Theme::Dark);
         assert!(preferences.close_to_tray);
         assert_eq!(window_state(&connection).unwrap(), None);
+    }
+
+    #[test]
+    fn completing_onboarding_is_remembered() {
+        let connection = open_in_memory();
+        assert!(!load(&connection).unwrap().onboarded);
+
+        complete_onboarding(&connection).unwrap();
+        assert!(load(&connection).unwrap().onboarded);
+
+        // Finishing again, for example after a crash mid-way, must not fail.
+        complete_onboarding(&connection).unwrap();
+        assert!(load(&connection).unwrap().onboarded);
+    }
+
+    #[test]
+    fn unreadable_onboarding_flag_shows_onboarding_again() {
+        let connection = open_in_memory();
+        set(&connection, ONBOARDED, "yes").unwrap();
+        assert!(!load(&connection).unwrap().onboarded);
+    }
+
+    #[test]
+    fn delete_all_tasks_keeps_onboarding_done() {
+        let connection = open_in_memory();
+        complete_onboarding(&connection).unwrap();
+        delete_all_tasks(&connection).unwrap();
+        assert!(load(&connection).unwrap().onboarded);
     }
 
     #[test]

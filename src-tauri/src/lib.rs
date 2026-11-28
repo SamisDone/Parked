@@ -117,6 +117,7 @@ pub fn run() {
             commands::set_minimize_to_tray,
             commands::set_launch_at_startup,
             commands::set_shortcut,
+            commands::complete_onboarding,
             commands::open_data_folder,
             commands::delete_all_tasks,
         ])
