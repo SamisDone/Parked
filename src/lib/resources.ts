@@ -9,8 +9,7 @@ export const TYPE_LABELS: Record<ResourceType, string> = {
 // An attachment chosen on the create or edit form that is saved together with
 // the task.
 export type DraftResource =
-  | ({ kind: 'path' } & PathInfo)
-  | { kind: 'url'; resourceType: 'url'; url: string; name: string }
+  ({ kind: 'path' } & PathInfo) | { kind: 'url'; resourceType: 'url'; url: string; name: string }
 
 export function toNewResource(draft: DraftResource): NewResource {
   return draft.kind === 'path'

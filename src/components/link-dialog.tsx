@@ -46,7 +46,13 @@ type LinkFormProps = Omit<LinkDialogProps, 'open' | 'onOpenChange' | 'title'> & 
   onDone: () => void
 }
 
-function LinkForm({ submitLabel, initialUrl = '', initialName = '', onSubmit, onDone }: LinkFormProps) {
+function LinkForm({
+  submitLabel,
+  initialUrl = '',
+  initialName = '',
+  onSubmit,
+  onDone,
+}: LinkFormProps) {
   const id = useId()
   const [url, setUrl] = useState(initialUrl)
   const [name, setName] = useState(initialName)

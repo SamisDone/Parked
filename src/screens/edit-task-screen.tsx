@@ -4,13 +4,7 @@ import { toast } from 'sonner'
 import { LoadError } from '@/components/load-error'
 import { TaskForm } from '@/components/task-form'
 import { useLoad } from '@/hooks/use-load'
-import {
-  getTask,
-  listResources,
-  updateTask,
-  type ResourceChanges,
-  type TaskInput,
-} from '@/lib/api'
+import { getTask, listResources, updateTask, type ResourceChanges, type TaskInput } from '@/lib/api'
 import { toTaskInput } from '@/lib/tasks'
 import { useNavigation, type ListScreen } from '@/store/navigation'
 

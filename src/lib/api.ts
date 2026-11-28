@@ -43,7 +43,8 @@ export type Resource = {
   available: boolean
 }
 
-export type NewResource = { kind: 'path'; path: string } | { kind: 'url'; url: string; name: string }
+export type NewResource =
+  { kind: 'path'; path: string } | { kind: 'url'; url: string; name: string }
 
 export type ResourceChanges = { add: NewResource[]; remove: string[] }
 

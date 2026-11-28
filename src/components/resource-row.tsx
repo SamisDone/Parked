@@ -15,10 +15,17 @@ type ResourceRowProps = {
   children?: ReactNode
 }
 
-export function ResourceRow({ resourceType, name, location, available, children }: ResourceRowProps) {
+export function ResourceRow({
+  resourceType,
+  name,
+  location,
+  available,
+  children,
+}: ResourceRowProps) {
   const Icon = ICONS[resourceType]
   // A link named after its own URL would repeat itself on the second line.
-  const detail = location === name ? TYPE_LABELS[resourceType] : `${TYPE_LABELS[resourceType]} · ${location}`
+  const detail =
+    location === name ? TYPE_LABELS[resourceType] : `${TYPE_LABELS[resourceType]} · ${location}`
 
   return (
     <li className="flex items-center gap-3 px-3 py-2">

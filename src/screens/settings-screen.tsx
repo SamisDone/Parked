@@ -222,8 +222,7 @@ function ShortcutRow({ shortcut, active, onChanged }: ShortcutRowProps) {
   }
 
   async function record(event: KeyboardEvent<HTMLDivElement>) {
-    const plainTab =
-      event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey
+    const plainTab = event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey
     if (saving || plainTab) {
       return
     }

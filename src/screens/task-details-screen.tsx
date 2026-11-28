@@ -1,5 +1,13 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { ArrowLeft, CircleCheck, CirclePause, CirclePlay, Pencil, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  CircleCheck,
+  CirclePause,
+  CirclePlay,
+  Pencil,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
 
 import { DeleteTaskDialog } from '@/components/delete-task-dialog'
 import { LoadError } from '@/components/load-error'
@@ -70,7 +78,11 @@ export function TaskDetailsScreen({ taskId, returnTo }: TaskDetailsScreenProps) 
         </dl>
       </header>
 
-      <Section title="Where I stopped" text={task.progressNote} emptyText="No progress note saved." />
+      <Section
+        title="Where I stopped"
+        text={task.progressNote}
+        emptyText="No progress note saved."
+      />
 
       <Section title="Next action" text={task.nextAction} emptyText="No next action saved.">
         <Button variant="link" className="h-auto self-start p-0" onClick={edit}>
