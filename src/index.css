@@ -8,12 +8,16 @@
     /* Windows 11's own type. Chromium only exposes Segoe UI Variable under
        its optical-size names (Text for body copy, Display for titles, Small
        for captions); the bare family name is kept for engines that do expose
-       it. Windows 10 has neither and falls back to Segoe UI. */
-    --font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', sans-serif;
-    --font-heading: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', sans-serif;
-    --font-small: 'Segoe UI Variable Small', 'Segoe UI Variable', 'Segoe UI', sans-serif;
+       it. Windows 10 has neither and falls back to Segoe UI. Linux has no
+       Segoe, so it gets the desktop's interface font: system-ui, then the
+       Ubuntu and GNOME defaults for WebKitGTK builds that lack system-ui. */
+    --font-linux: system-ui, Ubuntu, Cantarell, sans-serif;
+    --font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', var(--font-linux);
+    --font-heading: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', var(--font-linux);
+    --font-small: 'Segoe UI Variable Small', 'Segoe UI Variable', 'Segoe UI', var(--font-linux);
     /* Windows 10 has no Segoe Fluent Icons; Segoe MDL2 Assets has every glyph
-       Parked uses at the same code points. */
+       Parked uses at the same code points. Only Windows uses this font: Linux
+       draws Lucide icons instead. */
     --font-icon: 'Segoe Fluent Icons', 'Segoe MDL2 Assets';
     --color-layer: var(--layer);
     --color-card-hover: var(--card-hover);

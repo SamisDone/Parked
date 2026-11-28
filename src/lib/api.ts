@@ -141,13 +141,21 @@ export function pickFolder() {
 
 export type Theme = 'light' | 'dark' | 'system'
 
+// inUse: the system or another app refused the saved shortcut.
+// unsupported: the session cannot deliver global shortcuts, as on Wayland.
+export type ShortcutStatus = 'active' | 'inUse' | 'unsupported'
+
 export type Settings = {
   theme: Theme
   closeToTray: boolean
   minimizeToTray: boolean
   shortcut: string
-  // False when Windows refused the saved shortcut, so it does nothing.
-  shortcutActive: boolean
+  shortcutStatus: ShortcutStatus
+  // False when the desktop shows no tray icons, as on GNOME without the
+  // AppIndicator extension, so the tray options cannot work.
+  trayAvailable: boolean
+  // False on Wayland, which never tells apps their window was minimized.
+  minimizeReported: boolean
   launchAtStartup: boolean
   dataDir: string
   // False until the first-launch onboarding has been finished.
@@ -174,7 +182,7 @@ export function setLaunchAtStartup(enabled: boolean) {
   return invoke<void>('set_launch_at_startup', { enabled })
 }
 
-// Rejects, keeping the current shortcut, when Windows or another app
+// Rejects, keeping the current shortcut, when the system or another app
 // already uses the combination.
 export function setShortcut(shortcut: string) {
   return invoke<void>('set_shortcut', { shortcut })
