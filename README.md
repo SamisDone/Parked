@@ -153,7 +153,7 @@ Completed tasks keep everything they had. You can search them, open them and **R
 The first time Parked opens, it takes you through three short screens: what Parked is for, your global shortcut (which you can change right there), and whether Parked should start when you sign in. The answer defaults to **No**. There is no account to create and no tutorial to sit through.
 
 <p align="center">
-  <img alt="First launch: the welcome screen, the shortcut screen where Ctrl+Alt+K is recorded as the new shortcut, the start-at-sign-in question answered No, and the empty task list." src="docs/media/onboarding.gif" width="880">
+  <img alt="First launch: the welcome screen, the shortcut screen where Ctrl+Alt+K is recorded as the new shortcut, the start-at-sign-in question answered No, and the task list." src="docs/media/onboarding.gif" width="880">
 </p>
 
 ### What Parked deliberately does not do
