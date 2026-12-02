@@ -97,7 +97,9 @@ export function ShortcutRow({ shortcut, status, onChanged }: ShortcutRowProps) {
   return (
     <div className="flex min-h-17 flex-col justify-center gap-2 rounded-[4px] border border-card-stroke bg-card px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
+        {/* The text wraps before the button does, so a long shortcut such as
+            Ctrl + Alt + Shift + P stays beside it in the narrow onboarding card. */}
+        <div className="min-w-0 flex-1 basis-48">
           <p>Open Parked from anywhere</p>
           <p className="text-caption text-muted-foreground">{statusText(shortcut, status)}</p>
         </div>
