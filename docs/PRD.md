@@ -1057,11 +1057,13 @@ A configurable global keyboard shortcut should open or show the Parked window.
 
 Default:
 
-`Ctrl + Shift + P`
+`Ctrl + Alt + Shift + P`
 
 This shortcut must be configurable.
 
 If the shortcut conflicts with an existing system or application shortcut, the user should be able to change it.
+
+A global shortcut takes its keys away from every app, and only other global shortcuts can be detected. The default must avoid shortcuts that common apps use inside their own windows. `Ctrl + Shift + P`, the default up to release 0.2, is the command palette in VS Code, Sublime Text and browser developer tools. Users who finished onboarding on 0.2 or earlier keep it.
 
 ## 13.2 Application shortcuts
 

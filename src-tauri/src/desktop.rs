@@ -363,6 +363,7 @@ mod tests {
     fn parse_shortcut_accepts_common_combinations() {
         for text in [
             "Ctrl+Shift+P",
+            "Ctrl+Alt+Shift+P",
             "Alt+Space",
             "Ctrl+Alt+1",
             "Super+F5",

@@ -48,7 +48,7 @@
         <li class="step">
           <div class="step-text">
             <h3><span class="step-num">1</span> Park</h3>
-            <p>Press <kbd>Ctrl</kbd> <kbd>N</kbd>, or <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> from any other app. Write where you stopped and what's next, and add the files, folders and links you were using. Only the title is required, so saving takes seconds.</p>
+            <p>Press <kbd>Ctrl</kbd> <kbd>N</kbd>, or <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> from any other app. Write where you stopped and what's next, and add the files, folders and links you were using. Only the title is required, so saving takes seconds.</p>
           </div>
           <picture>
             <source srcset="img/create-light.webp" media="(prefers-color-scheme: light)">
@@ -88,7 +88,7 @@
         <li><strong>Files, folders and links.</strong> Add them with the buttons, by pasting a link, or by dragging them onto the window. Parked stores where they are and never copies, moves or changes them.</li>
         <li><strong>Search as you type.</strong> Filter by Active or Parked and sort by last update, creation date or title.</li>
         <li><strong>Parked, active, completed.</strong> Finished tasks go to an archive and stay there until you delete them. You can reopen any of them.</li>
-        <li><strong>One shortcut away.</strong> Parked waits in the system tray, and <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> brings it up from any app. You can change the shortcut, and starting at sign-in is off unless you turn it on.</li>
+        <li><strong>One shortcut away.</strong> Parked waits in the system tray, and <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> brings it up from any app. You can change the shortcut, and starting at sign-in is off unless you turn it on.</li>
         <li><strong>Stays on your computer.</strong> One SQLite file, no account, no server, no telemetry. It works offline.</li>
       </ul>
       <figure class="figure">
@@ -218,7 +218,7 @@
         </details>
         <details>
           <summary>What doesn't work on Wayland?</summary>
-          <p>Wayland doesn't let apps listen for shortcuts while another app is in front, so <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> only works on X11. On Wayland, add a custom shortcut in your desktop's keyboard settings that runs <code>parked</code> (or the path to the AppImage). Parked only runs once, so that shortcut brings the open window forward.</p>
+          <p>Wayland doesn't let apps listen for shortcuts while another app is in front, so <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> only works on X11. On Wayland, add a custom shortcut in your desktop's keyboard settings that runs <code>parked</code> (or the path to the AppImage). Parked only runs once, so that shortcut brings the open window forward.</p>
           <p>Wayland also doesn't tell apps when their window is minimized, so <strong>Hide when minimized</strong> isn't available, and Parked restores its window size but not its position. Settings tells you when one of these applies.</p>
         </details>
         <details>

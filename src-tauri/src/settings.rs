@@ -3,7 +3,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 
-pub const DEFAULT_SHORTCUT: &str = "Ctrl+Shift+P";
+// A global shortcut takes the keys from every app, and Windows cannot tell
+// Parked when an app only listens for them in its own window. Ctrl+Shift+P,
+// the default until 0.2, is the command palette in VS Code, Sublime Text and
+// browser developer tools. Migration 0003 keeps it for people who already
+// use it.
+pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+Shift+P";
 
 const THEME: &str = "theme";
 const CLOSE_TO_TRAY: &str = "close_to_tray";

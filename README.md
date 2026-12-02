@@ -59,7 +59,7 @@ Parked does one thing: it captures your **stopping point**. That means a short n
 
 ## How it works
 
-1. **Park it.** Press <kbd>Ctrl</kbd> <kbd>N</kbd> (or <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> from any app). Give the task a title, write where you stopped and what's next, and drop in the files you were using. Saving takes seconds.
+1. **Park it.** Press <kbd>Ctrl</kbd> <kbd>N</kbd> (or <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> from any app). Give the task a title, write where you stopped and what's next, and drop in the files you were using. Saving takes seconds.
 2. **Walk away.** Parked waits in the system tray. Your checkpoint is saved on your own computer.
 3. **Pick it back up.** Open the task, read your own note to yourself, and press **Resume**. Your files, folders and links open straight from the task.
 
@@ -139,7 +139,7 @@ Completed tasks keep everything they had. You can search them, open them and **R
 ### Always one shortcut away
 
 - **System tray.** Closing the window keeps Parked running in the tray. Left-click the icon to open it, or right-click for **Open Parked**, **Park a task**, **Show parked tasks** and **Exit Parked**.
-- **Global shortcut.** <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> brings Parked to the front from any app. You can record a different combination in Settings. If the system or another app already uses it, Parked tells you and keeps the old one.
+- **Global shortcut.** <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> brings Parked to the front from any app. You can record a different combination in Settings. If Windows or another app already holds it as a global shortcut, Parked tells you and keeps the old one. Shortcuts that an app only uses inside its own window, such as <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> for the command palette in VS Code, can't be detected: Parked takes them over in every app, so pick a combination you don't use elsewhere.
 - **Start when you sign in.** Optional and off by default. When it is on, Parked starts quietly in the tray.
 - **Picks up where you left it.** The window reopens at the size and position you left it, and starting Parked a second time brings the running copy forward instead of opening another.
 - **Light, dark or system theme.**
@@ -234,7 +234,7 @@ To build the installers yourself instead, follow [Development](#development); th
 
 | Shortcut | Action |
 | --- | --- |
-| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Bring Parked to the front from any app (change it in Settings) |
+| <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Bring Parked to the front from any app (change it in Settings) |
 | <kbd>Ctrl</kbd> <kbd>N</kbd> | Park a new task |
 | <kbd>Ctrl</kbd> <kbd>F</kbd> | Search the current list |
 | <kbd>Ctrl</kbd> <kbd>S</kbd> | Save the task you are creating or editing |

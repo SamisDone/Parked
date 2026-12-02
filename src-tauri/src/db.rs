@@ -37,6 +37,7 @@ impl Database {
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_initial.sql"),
     include_str!("../migrations/0002_onboarding.sql"),
+    include_str!("../migrations/0003_keep_old_shortcut.sql"),
 ];
 
 #[derive(Debug)]
@@ -244,6 +245,82 @@ mod tests {
         migrate(&mut connection).unwrap();
 
         assert_eq!(onboarded_row(&connection), None);
+    }
+
+    fn shortcut_row(connection: &Connection) -> Option<String> {
+        connection
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'shortcut'",
+                [],
+                |row| row.get(0),
+            )
+            .ok()
+    }
+
+    // A database as release 0.2 left it.
+    fn open_at_second_version() -> Connection {
+        let connection = Connection::open_in_memory().unwrap();
+        configure(&connection).unwrap();
+        connection.execute_batch(MIGRATIONS[0]).unwrap();
+        connection.execute_batch(MIGRATIONS[1]).unwrap();
+        connection.pragma_update(None, "user_version", 2).unwrap();
+        connection
+    }
+
+    fn set_row(connection: &Connection, key: &str, value: &str) {
+        connection
+            .execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)",
+                (key, value),
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn new_database_uses_the_current_default_shortcut() {
+        let connection = open_in_memory();
+        assert_eq!(shortcut_row(&connection), None);
+    }
+
+    #[test]
+    fn upgrade_keeps_the_old_default_for_onboarded_users() {
+        let mut connection = open_at_second_version();
+        set_row(&connection, "onboarded", "true");
+
+        migrate(&mut connection).unwrap();
+
+        assert_eq!(shortcut_row(&connection).as_deref(), Some("Ctrl+Shift+P"));
+    }
+
+    #[test]
+    fn upgrade_keeps_a_recorded_shortcut() {
+        let mut connection = open_at_second_version();
+        set_row(&connection, "onboarded", "true");
+        set_row(&connection, "shortcut", "Ctrl+Alt+K");
+
+        migrate(&mut connection).unwrap();
+
+        assert_eq!(shortcut_row(&connection).as_deref(), Some("Ctrl+Alt+K"));
+    }
+
+    #[test]
+    fn upgrade_before_onboarding_uses_the_new_default() {
+        let mut connection = open_at_second_version();
+        set_row(&connection, "theme", "light");
+
+        migrate(&mut connection).unwrap();
+
+        assert_eq!(shortcut_row(&connection), None);
+    }
+
+    #[test]
+    fn upgrade_from_the_first_release_keeps_the_old_default() {
+        let mut connection = open_at_first_version();
+        insert_task(&connection, "t1", "Website redesign", "parked", None).unwrap();
+
+        migrate(&mut connection).unwrap();
+
+        assert_eq!(shortcut_row(&connection).as_deref(), Some("Ctrl+Shift+P"));
     }
 
     #[test]
