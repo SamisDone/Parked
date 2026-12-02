@@ -1,6 +1,6 @@
 [package]
 name = "parked"
-version = "0.2.1"
+version = "0.2.2"
 description = "Save where you stopped working so you can pick it back up later."
 repository = "https://github.com/SamisDone/Parked"
 edition = "2024"
