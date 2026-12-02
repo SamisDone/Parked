@@ -68,6 +68,9 @@ function App() {
         className={cn(
           'flex min-w-0 flex-1 flex-col overflow-y-auto bg-layer',
           section && 'rounded-tl-[8px] border-t border-l border-card-stroke',
+          // Settings only just overflows the default window, and a scrollbar
+          // there draws more attention than the last row it reveals.
+          screen.name === 'settings' && '[scrollbar-width:none]',
         )}
       >
         <CurrentScreen screen={screen} />
