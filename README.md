@@ -39,6 +39,7 @@
   <a href="#features">Features</a> ·
   <a href="#install">Install</a> ·
   <a href="#keyboard-shortcuts">Shortcuts</a> ·
+  <a href="#faq">FAQ</a> ·
   <a href="#your-data">Your data</a> ·
   <a href="#under-the-hood">Under the hood</a> ·
   <a href="#development">Development</a> ·
@@ -241,6 +242,66 @@ To build the installers yourself instead, follow [Development](#development); th
 | <kbd>Esc</kbd> | Close a dialog, or clear the search |
 
 Shortcuts inside the window only act on what you can see. <kbd>Ctrl</kbd> <kbd>N</kbd> does nothing while a form is open, so it never throws away what you are typing.
+
+## FAQ
+
+Parked does not take a snapshot of your desktop. A task holds what you write and the files, folders and links you attach, nothing else. Most of the answers below follow from that.
+
+<details>
+<summary><strong>Does Resume reopen everything at once?</strong></summary>
+<br>
+
+No. **Resume** marks the task as active and shows its page. Nothing opens until you click **Open** on a resource, one at a time, so resuming never drops windows on top of what you are already doing.
+
+</details>
+
+<details>
+<summary><strong>What happens if a file is already open?</strong></summary>
+<br>
+
+**Open** passes the file to Windows or Linux, the same as double-clicking it in your file manager. What happens next is up to the app that opens it. Most editors bring the file that is already open to the front instead of opening a second copy. Links open in your default browser, usually as a new tab.
+
+</details>
+
+<details>
+<summary><strong>Does Parked save my browser tabs?</strong></summary>
+<br>
+
+No. Parked never reads your browser. Attach the few links that matter for the task, by pasting them or with **Add link**.
+
+</details>
+
+<details>
+<summary><strong>Can I choose which apps get saved?</strong></summary>
+<br>
+
+There is nothing to opt out of. Parked only keeps what you attach yourself, and it never records which apps or windows were open.
+
+</details>
+
+<details>
+<summary><strong>What about terminal sessions, like tmux?</strong></summary>
+<br>
+
+Parked can't see running processes or terminal sessions. Your multiplexer already keeps the session alive, so attach the project folder and write how to get back in, for example `tmux a -t thesis`, in **Where did you stop?**
+
+</details>
+
+<details>
+<summary><strong>How do I get back into my IDE?</strong></summary>
+<br>
+
+Attach the workspace or project file rather than the folder: a `.code-workspace` for VS Code, a `.sln` for Visual Studio, and so on. A folder opens in your file manager, but a workspace file opens in its IDE, which then restores its own tabs, layout and breakpoints.
+
+</details>
+
+<details>
+<summary><strong>What about editing apps with several projects?</strong></summary>
+<br>
+
+Attach the project file itself, such as a `.prproj`, `.blend`, `.psd` or `.kdenlive` file. **Open** opens that exact project in its usual app, with whatever the app saved in it.
+
+</details>
 
 ## Your data
 
