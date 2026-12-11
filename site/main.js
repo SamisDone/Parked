@@ -1,5 +1,5 @@
 // Fills in the download links, sizes and checksums from the latest GitHub
-// release. Every link already points to the release page in the HTML, so if
+// release, and the total download count once it is high enough. Every link already points to the release page in the HTML, so if
 // this script or the request fails, the page still works.
 const REPO = 'SamisDone/Parked'
 const RELEASES = `https://github.com/${REPO}/releases/latest`
@@ -60,15 +60,27 @@ if (system === 'other') {
   heroButton.textContent = HERO[system].label
 }
 
-async function loadRelease() {
-  const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+// A small count reads as an unproven app, so it stays hidden until it is worth showing.
+const SHOW_DOWNLOADS_FROM = 100
+
+// One request for every release, rather than one for the latest and one for
+// the count, because GitHub allows each visitor 60 requests an hour.
+async function loadReleases() {
+  const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
     headers: { Accept: 'application/vnd.github+json' },
   })
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`)
-  return response.json()
+  const releases = await response.json()
+  // The same rule GitHub uses for /releases/latest; the list is newest first.
+  const latest = releases.find((r) => !r.draft && !r.prerelease)
+  if (!latest) throw new Error('No published release')
+  const downloads = releases
+    .flatMap((r) => r.assets)
+    .reduce((total, asset) => total + asset.download_count, 0)
+  return { release: latest, downloads }
 }
 
-function showRelease(release) {
+function showRelease({ release, downloads }) {
   const version = release.tag_name.replace(/^v/, '')
   const sums = readChecksums(release.body)
   const files = {}
@@ -95,6 +107,9 @@ function showRelease(release) {
 
   const line = document.getElementById('release-line')
   line.textContent = `Version ${version}, released ${formatDate(release.published_at)}. `
+  if (downloads >= SHOW_DOWNLOADS_FROM) {
+    line.textContent += `Downloaded ${downloads.toLocaleString('en-GB')} times. `
+  }
   const notes = document.createElement('a')
   notes.href = release.html_url
   notes.textContent = 'Release notes'
@@ -109,7 +124,7 @@ function showRelease(release) {
   }
 }
 
-loadRelease().then(showRelease).catch(() => {
+loadReleases().then(showRelease).catch(() => {
   heroButton.href = system === 'other' ? '#download' : RELEASES
   document.getElementById('release-fallback').hidden = false
 })
