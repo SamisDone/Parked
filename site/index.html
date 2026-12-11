@@ -199,6 +199,34 @@
       <h2 id="faq-title">FAQ</h2>
       <div class="faq">
         <details>
+          <summary>Does Resume reopen everything at once?</summary>
+          <p>No. Parked doesn't take a snapshot of your desktop. A task holds what you write and the files, folders and links you attach. <strong>Resume</strong> marks the task as active and shows its page, and nothing opens until you click <strong>Open</strong> on a resource, one at a time. Resuming never drops windows on top of what you're already doing.</p>
+        </details>
+        <details>
+          <summary>What happens if a file is already open?</summary>
+          <p><strong>Open</strong> passes the file to Windows or Linux, the same as double-clicking it in your file manager. What happens next is up to the app that opens it. Most editors bring the file that's already open to the front instead of opening a second copy. Links open in your default browser, usually as a new tab.</p>
+        </details>
+        <details>
+          <summary>Does Parked save my browser tabs?</summary>
+          <p>No. Parked never reads your browser. Attach the few links that matter for the task, by pasting them or with <strong>Add link</strong>.</p>
+        </details>
+        <details>
+          <summary>Can I choose which apps get saved?</summary>
+          <p>There's nothing to opt out of. Parked only keeps what you attach yourself, and it never records which apps or windows were open.</p>
+        </details>
+        <details>
+          <summary>What about terminal sessions, like tmux?</summary>
+          <p>Parked can't see running processes or terminal sessions. Your multiplexer already keeps the session alive, so attach the project folder and write how to get back in, for example <code>tmux a -t thesis</code>, in <strong>Where did you stop?</strong></p>
+        </details>
+        <details>
+          <summary>How do I get back into my IDE?</summary>
+          <p>Attach the workspace or project file rather than the folder: a <code>.code-workspace</code> for VS Code, a <code>.sln</code> for Visual Studio, and so on. A folder opens in your file manager, but a workspace file opens in its IDE, which then restores its own tabs, layout and breakpoints.</p>
+        </details>
+        <details>
+          <summary>What about editing apps with several projects?</summary>
+          <p>Attach the project file itself, such as a <code>.prproj</code>, <code>.blend</code>, <code>.psd</code> or <code>.kdenlive</code> file. <strong>Open</strong> opens that exact project in its usual app, with whatever the app saved in it.</p>
+        </details>
+        <details>
           <summary>Where are my tasks stored?</summary>
           <p>In one SQLite file, <code>parked.db</code>, on your own computer:</p>
           <ul>
